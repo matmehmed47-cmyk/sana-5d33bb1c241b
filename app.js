@@ -4982,7 +4982,7 @@ const yoV = new THREE.Vector3();
 function yoGuncelle(dt, simdi) {
   if (!yo.aktif) {   // Kapadokya'daki açık kapıdan girince
     const kd = kp.kapiD;
-    if (kp.aktif && kd && kd.acik && kd.aci < -1.2 && Math.hypot(kon.x - kd.x, kon.z - kd.z) < 1.9) yoAc();
+    if (kp.aktif && kd && kd.acik && kd.aci < -1.2 && Math.hypot(kon.x - kd.x, kon.z - kd.z) < 1.9) { if (window.DG && DG.acik && !DG.gecti) DG.kapadokyadan(); else yoAc(); }
     return;
   }
   const t = simdi / 1000;
