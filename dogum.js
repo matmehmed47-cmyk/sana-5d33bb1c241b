@@ -20,6 +20,17 @@ stil.textContent = `
 #dgHdUst{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;color:#f3d2a8;font:26px "Great Vibes",cursive;pointer-events:none;padding:0 16px}
 #dgHdAlt{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 12px}
 #dgHdAlt button{font:inherit;font-size:19px;padding:11px 24px;border-radius:999px;border:1px solid #e8a86b;background:rgba(14,10,12,.82);color:#f3d2a8}
+#dgSoru{position:fixed;left:50%;top:12%;transform:translate(-50%,-12px);width:min(92vw,440px);padding:16px 18px;border-radius:16px;background:rgba(14,10,12,.84);border:1px solid rgba(232,168,107,.5);text-align:center;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s;z-index:9;backdrop-filter:blur(4px);color:#f3d2a8}
+#dgSoru.acik{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#dgSoruB{font-size:20px;margin-bottom:12px}
+#dgSoruS{display:flex;flex-direction:column;gap:9px}
+#dgSoruS button{font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid #e8a86b;background:transparent;color:#f3d2a8;line-height:1.3}
+#dgSoruS button:active{background:#e8a86b;color:#140e0c}
+#dgSoruS button.solgun{opacity:.35;border-style:dashed}
+#dgSoruS button.sal{animation:dgSal .4s}
+@keyframes dgSal{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#dgSoruM{min-height:22px;margin-top:12px;font-size:16px;opacity:.92}
+#dgSoruM.dogru{color:#f7c8d2;font-size:19px}
 #dgFlas{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .8s}
 #dgHdIp{position:absolute;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));text-align:center;color:rgba(243,210,168,.75);font-size:14px;pointer-events:none}`;
 document.head.appendChild(stil);
@@ -28,6 +39,18 @@ const hd = document.createElement('div'); hd.id = 'dgHd';
 hd.innerHTML = '<canvas id="dgHdC"></canvas><div id="dgHdUst"></div><div id="dgHdIp">Parmağınla çevir · iki parmakla yakınlaştır</div><div id="dgHdAlt"></div>';
 document.body.appendChild(hd);
 const flas = document.createElement('div'); flas.id = 'dgFlas'; document.body.appendChild(flas);
+// giriş kapısının sorusu
+const soruK = document.createElement('div'); soruK.id = 'dgSoru'; soruK.innerHTML = '<div id="dgSoruB"></div><div id="dgSoruS"></div><div id="dgSoruM"></div>'; document.body.appendChild(soruK);
+const DSORU = { metin: 'Neden doğum günümü erken kutladın?', dogru: 'Sürpriz olsun diye',
+  secenekler: ['Ceren memlekete gidecekti', 'Sürpriz olsun diye', 'Ananın karnında 9 ay bekleyememişsindir diye düşündüm'],
+  yanlis: { 'Ceren memlekete gidecekti': 'Bahane sağlam ama asıl sebep o değil. 😄', 'Ananın karnında 9 ay bekleyememişsindir diye düşündüm': 'Hahaha! Haklı olabilirsin ama cevap bu değil. 😄' },
+  dogruMesaj: 'Bildin! Sürpriz! ♥' };
+bul('dgSoruB').textContent = DSORU.metin;
+DSORU.secenekler.forEach(sc => { const b = document.createElement('button'); b.textContent = sc;
+  b.addEventListener('click', () => { if (DG.soruCoz) return; const m = bul('dgSoruM');
+    if (sc === DSORU.dogru) { DG.soruCoz = true; m.textContent = DSORU.dogruMesaj; m.className = 'dogru'; bul('dgSoruS').style.display = 'none'; setTimeout(() => soruK.classList.remove('acik'), 2200); }
+    else { m.textContent = DSORU.yanlis[sc] || 'Bir daha dene.'; m.className = ''; b.classList.add('sal', 'solgun'); setTimeout(() => b.classList.remove('sal'), 400); } });
+  bul('dgSoruS').appendChild(b); });
 let btnIs = null;
 function dugme(yazi, is) { if (btn.textContent !== yazi) btn.textContent = yazi; btnIs = is; btn.classList.add('acik'); }
 function dugmeKapa() { btn.classList.remove('acik'); btnIs = null; }
@@ -673,7 +696,8 @@ DG.guncelle = function (dt, simdi) {
   const gk = DG.kisiler[1], dk = Math.hypot(kon.x - DX, kon.z - KAPI_Z), dG = Math.hypot(kon.x - gk.x, kon.z - gk.z);
   if (hd.classList.contains('acik')) return;
   let adimDug = null;
-  if (DG.adim === 0) { if (dk < 1.7) adimDug = ['Kapıyı aç', kapiyiAc]; }
+  if (DG.adim === 0) { const yakin = dk < 2.2; if (!DG.soruCoz) soruK.classList.toggle('acik', yakin); else if (yakin && !soruK.classList.contains('acik') && dk < 1.9) adimDug = ['Kapıyı aç', kapiyiAc]; }
+  else if (soruK.classList.contains('acik')) soruK.classList.remove('acik');
   else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
   else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
   else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
