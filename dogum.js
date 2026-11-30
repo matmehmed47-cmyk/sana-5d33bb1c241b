@@ -249,8 +249,14 @@ function kur() {
   const fotoAs = (dosya, w, h, x, y, z, ry) => { const fg = new THREE.Group(); fg.position.set(x, y, z); fg.rotation.y = ry; g.add(fg);
     kutu(fg, w + 0.12, h + 0.12, 0.04, Ph(0x5a3418, 30), 0, 0, 0); kutu(fg, w + 0.05, h + 0.05, 0.045, La(0xf7f2e8), 0, 0, 0.003);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff }); const fm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); fm.position.z = 0.03; fg.add(fm);
-    new THREE.TextureLoader().load('foto/' + dosya, t => { t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
-    const n = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry)); DG.fotolar.push({ dosya, mat, x: x + n.x * 1.1, z: z + n.z * 1.1 }); };
+    const bmat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, visible: false }); const bm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bmat); bm.position.z = 0.034; fg.add(bm);
+    new THREE.TextureLoader().load('foto/' + dosya, t => { t.anisotropy = 4; mat.map = t; mat.needsUpdate = true;
+      // bulanık kopya: önce çok küçültülür, sonra büyütülür
+      const im = t.image, k1 = tuval(40, Math.round(40 * h / w)), k2 = tuval(14, Math.round(14 * h / w)), b = tuval(256, Math.round(256 * h / w));
+      k1.getContext('2d').drawImage(im, 0, 0, k1.width, k1.height); k2.getContext('2d').drawImage(k1, 0, 0, k2.width, k2.height);
+      const bx = b.getContext('2d'); bx.imageSmoothingEnabled = true; bx.drawImage(k2, 0, 0, b.width, b.height);
+      bmat.map = new THREE.CanvasTexture(b); bmat.visible = true; bmat.needsUpdate = true; });
+    const n = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry)); DG.fotolar.push({ dosya, mat, bmat, dx: x, dz: z, x: x + n.x * 1.1, z: z + n.z * 1.1 }); };
   const PW = 0.5, PH = 0.667;
   fotoAs('dogum-3.jpg', PW, PH, DX - 1.45, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, Kâbe levhasının solu
   fotoAs('dogum-4.jpg', PW, PH, DX + 2.05, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, sağı
@@ -424,7 +430,8 @@ DG.guncelle = function (dt, simdi) {
     DG.halka.visible = !!hedef; if (hedef) { DG.halka.position.x = hedef.x; DG.halka.position.z = hedef.z + (DG.adim === 0 ? 0 : 0.55); const p = 0.5 + 0.5 * Math.sin(t * 4); DG.halka.material.opacity = 0.25 + 0.5 * p; DG.halka.scale.setScalar(0.9 + 0.2 * p); } }
   // ışık
   DG.isik += (DG.isikHedef - DG.isik) * Math.min(1, dt * 1.6);
-  (DG.fotolar || []).forEach(f => f.mat.color.setScalar(0.3 + 0.7 * DG.isik));
+  (DG.fotolar || []).forEach(f => { const uz = Math.hypot(kon.x - f.dx, kon.z - f.dz), net = yumusak(5.0, 1.8, uz), p = (0.3 + 0.7 * DG.isik) * (0.75 + 0.25 * net);
+    f.mat.color.setScalar(p); f.bmat.color.setScalar(p); f.bmat.opacity = 1 - net; });
   DG.avizeIsik.intensity = 1.1 * DG.isik; DG.hemi.intensity = 0.15 + 0.55 * DG.isik; DG.gun.intensity = 0.45 * DG.isik;
   (DG.laleler || []).forEach(l => l.material.emissive.setRGB(0.55 * DG.isik, 0.45 * DG.isik, 0.25 * DG.isik));
   // kapı
