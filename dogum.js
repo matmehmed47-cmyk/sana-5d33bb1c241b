@@ -124,8 +124,16 @@ function kisiYap(o) {
   const yuz = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshLambertMaterial({ map: yuzDoku(o), transparent: true }));
   yuz.position.set(0, -0.005, o.esarp ? 0.142 : 0.122); bas.add(yuz);
   if (o.sac === 'dalgali') { const sm = Ph(0x1c1512, 20); const s = kure(bas, 0.125, sm, 0, 0.045, -0.012); s.scale.set(1.02, 0.78, 1.02); for (let i = 0; i < 9; i++) kure(bas, 0.04, sm, -0.08 + i * 0.02, 0.12 + rnd() * 0.02, 0.04 - rnd() * 0.1); }
-  if (o.sac === 'kivircik') { const sm = Ph(0x1a1210, 12); for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, y = -0.2 + rnd() * 0.34, r = 0.11 + rnd() * 0.04; const zz = Math.sin(a) * r; if (zz > 0.06 && y < 0.07) continue; kure(bas, 0.035 + rnd() * 0.02, sm, Math.cos(a) * r * 1.15, y, zz - 0.02); }
-    for (let i = 0; i < 7; i++) kure(bas, 0.03, sm, -0.07 + i * 0.023, 0.085, 0.09); }
+  if (o.sac === 'kivircik') { const sm = Ph(0x1a1210, 12);
+    const kep = kure(bas, 0.132, sm, 0, 0.035, -0.03); kep.scale.set(1.08, 0.9, 1.08);   // tepe ve arka dolu
+    for (let i = 0; i < 140; i++) {   // üst yarıküre boyunca bukleler
+      const u = rnd(), v = rnd(), th = u * Math.PI * 2, y = 0.02 + v * 0.13, r = Math.sqrt(Math.max(0, 0.145 * 0.145 - (y - 0.03) * (y - 0.03))) * 1.06;
+      const x = Math.cos(th) * r, z = Math.sin(th) * r - 0.015; if (z > 0.07 && y < 0.1) continue; kure(bas, 0.032 + rnd() * 0.022, sm, x, y, z); }
+    for (let i = 0; i < 90; i++) {   // yanlar ve arka: omuzlara kadar
+      const th = Math.PI * (0.05 + rnd() * 0.9) + Math.PI, y = -0.3 + rnd() * 0.33, r = 0.12 + rnd() * 0.05 + (y < -0.1 ? 0.03 : 0);
+      const x = Math.cos(th) * r * 1.15, z = Math.sin(th) * r * 0.9 - 0.02; kure(bas, 0.036 + rnd() * 0.022, sm, x, y, z); }
+    [-1, 1].forEach(sg => { for (let i = 0; i < 14; i++) kure(bas, 0.034 + rnd() * 0.02, sm, sg * (0.115 + rnd() * 0.04), -0.28 + rnd() * 0.3, 0.0 + rnd() * 0.05); });
+    for (let i = 0; i < 9; i++) kure(bas, 0.03, sm, -0.08 + i * 0.02, 0.1 + rnd() * 0.012, 0.085 + rnd() * 0.012); }   // perçem
   if (o.sac === 'yukari') { const sm = Ph(0x1e1612, 22); const s = kure(bas, 0.123, sm, 0, 0.03, -0.02); s.scale.set(1.0, 0.75, 1.0);
     for (let i = 0; i < 12; i++) { const a = i / 12; kure(bas, 0.05, sm, -0.075 + a * 0.15, 0.115 + Math.sin(a * Math.PI) * 0.025, 0.05 - a * 0.02); }
     for (let i = 0; i < 6; i++) kure(bas, 0.045, sm, -0.06 + i * 0.024, 0.13, -0.03); }
