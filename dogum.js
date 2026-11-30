@@ -467,7 +467,7 @@ function kramponuSergile() {
   DG.adim = 20; DG.sarT = 0; DG.sarK = 0; DG.foto = true; setTimeout(gulumCagirir, 1200);
 }
 function gulumCagirir() {
-  const gk = DG.kisiler[1], Y = DG.yKapiYer; gk.bak = true; gk.poz = 'gel'; yaz('Gülüm: "Gel bir dakika…"', 6000); otoBakDG(gk.x, gk.z);
+  const gk = DG.kisiler[1], Y = DG.yKapiYer; gk.bak = true; gk.poz = 'gel'; yaz('"Canım, gel bir dakika…"', 6000); otoBakDG(gk.x, gk.z);
   setTimeout(() => { gk.poz = null; gk.bak = false;
     const sira = DZ - 0.3; gk.yol = (gk.z > sira - 0.4 ? [{ x: Math.max(gk.x, DX + 2.45), z: Math.max(gk.z, sira + 0.6) }, { x: DX + 2.45, z: Y.z + 0.6 }] : []).concat([{ x: Y.x, z: Y.z + 0.35 }, { x: Y.x, z: Y.z - 0.1 }]);
     gk.varinca = () => { DG.yKapiAcil = true; gk.yonHedef = Math.atan2(kon.x - gk.x, kon.z - gk.z); gk.poz = 'gel';
@@ -486,7 +486,7 @@ function yatakGir() {
     setTimeout(() => { try { gecisKutu.classList.remove('acik'); } catch (e) {} yaz('Gülüm\'e sarılmak için düğmeyi basılı tut. ♥', 30000); }, 250); }, 650);
 }
 function ozcekim() {   // sarılmadan sonra Gülüm telefonla ikinizi çeker
-  DG.adim = 23; const gk = DG.kisiler[1]; gk.poz = 'telefon'; yaz('Gülüm: "Dur, bir fotoğraf çekelim!"', 5000);
+  DG.adim = 23; const gk = DG.kisiler[1]; gk.poz = 'telefon'; yaz('"Canım, dur bir fotoğraf çekelim!"', 5000);
   const tel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.012), La(0x1a1a1e)); tel.position.set(0, -0.32, 0.03); tel.rotation.x = Math.PI / 2; gk.g.userData.dirsek[1].add(tel);
   setTimeout(() => { flas.style.transition = 'none'; flas.style.opacity = '0.6'; deklansor(); requestAnimationFrame(() => requestAnimationFrame(() => { flas.style.transition = 'opacity .8s'; flas.style.opacity = '0'; }));
     const p = polaroidYap(), wp = new THREE.Vector3(); tel.getWorldPosition(wp); p.position.copy(wp); p.scale.setScalar(0.3); sahne.add(p); DG.yatakObje = (DG.yatakObje || []).concat([p]);
@@ -588,6 +588,7 @@ DG.guncelle = function (dt, simdi) {
     u.m.position.lerpVectors(u.a, u.b, e); u.m.position.y += Math.sin(e * Math.PI) * 0.5; u.m.scale.setScalar(0.3 + 0.7 * e); const ry = u.ry != null ? u.ry : -Math.PI / 2; u.m.rotation.set(0, ry * e + (1 - e) * 2 * Math.PI, (1 - e) * 0.6);
     if (u.t >= 1 && u.oda2) { u.m.rotation.set(0, 0, -0.04); DG.polUc = null; }
     else if (u.t >= 1) { u.m.rotation.set(0, -Math.PI / 2, 0.04); DG.fotolar.push({ dosya: 'dogum-5.jpg', mat: { color: { setScalar() {} } }, bmat: { color: { setScalar() {} }, opacity: 0 }, dx: u.b.x, dz: u.b.z, x: u.b.x - 1.1, z: u.b.z }); DG.polUc = null; } }
+  try { zerPuan.visible = !(DG.benAktif && (DG.aktif || DG.yatak)); } catch (e) {}   // harflerin kalp izi kuklada çıkmasın
   // ben (kukla)
   if (DG.benAktif && !(DG.sarK > 0) && Math.hypot(kon.vx, kon.vz) > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !kon.oto) {
     let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
