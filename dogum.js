@@ -291,7 +291,7 @@ function kur() {
     DG.kisiler.push({ o, g: k, x: k.position.x, z: k.position.z, yon: 0, hedef: null, hiz: 1.0, yur: 0 }); });
   // ben (Mehmetnur): fotoğraftaki gibi
   DG.ben = kisiYap({ ad: 'ben', ten: '#e2bc9a', sac: 'yukari', sakal: 1, kas: '#1e1612', ust: 0x4b3934, icust: 0xffffff, fermuar: 1, yaka: 1, pant: 0xa9c3dd, genisPaca: 1, ayak: 0xf4f1ec, taban: 0xff4a2a });
-  DG.ben.scale.setScalar(1.05); DG.ben.visible = false; g.add(DG.ben); DG.benYur = 0;
+  DG.ben.scale.setScalar(0.95); DG.ben.visible = false; g.add(DG.ben); DG.benYur = 0;
   DG.polaroidResim = new Image(); DG.polaroidResim.src = 'foto/dogum-5.jpg';
   // pasta (Gülüm'ün elinde)
   const gk = DG.kisiler[1]; const pasta = pastaYap(); pasta.position.set(0, 0.344, 0.30); gk.g.userData.ub.add(pasta); DG.pasta = pasta; gk.poz = 'tasi';
@@ -536,7 +536,7 @@ DG.guncelle = function (dt, simdi) {
   if (DG.benAktif && !(DG.sarK > 0) && Math.hypot(kon.vx, kon.vz) > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !kon.oto) {
     let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
   if (DG.benAktif) { const b = DG.ben, u = b.userData, hiz = Math.hypot(kon.vx, kon.vz); b.position.set(kon.x, 0, kon.z);
-    if (DG.benBelir != null) { DG.benBelir = Math.min(1, DG.benBelir + dt / 0.7); const e = DG.benBelir; b.scale.setScalar(1.05 * (0.2 + 0.8 * e * e * (3 - 2 * e))); if (e >= 1) DG.benBelir = null; }
+    if (DG.benBelir != null) { DG.benBelir = Math.min(1, DG.benBelir + dt / 0.7); const e = DG.benBelir; b.scale.setScalar(0.95 * (0.2 + 0.8 * e * e * (3 - 2 * e))); if (e >= 1) DG.benBelir = null; }
     let yon = ikiliYon + Math.PI; if ((DG.sarK || 0) > 0) { const gk = DG.kisiler[1]; const hy = Math.atan2(gk.x - kon.x, gk.z - kon.z); let f = hy - yon; f = Math.atan2(Math.sin(f), Math.cos(f)); yon += f * Math.min(1, DG.sarK * 1.4) + 0.05 * Math.sin(t * 1.6) * DG.sarK; }
     b.rotation.y = yon;
     DG.benYur += dt * Math.min(hiz, 2.6) * 3.4; const ad = Math.sin(DG.benYur) * 0.5 * Math.min(1, hiz / 1.6); u.bacak[0].rotation.x = ad; u.bacak[1].rotation.x = -ad;
