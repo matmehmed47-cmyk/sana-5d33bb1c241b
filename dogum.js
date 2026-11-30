@@ -336,6 +336,7 @@ function kalpCikar(x, y, z) { if (!KALP) KALP = parlakDoku(true); const s = new 
 function polaroidYap() { const c = tuval(512, 620), x = c.getContext('2d'); x.fillStyle = '#fbf9f4'; x.fillRect(0, 0, 512, 620);
   const im = DG.polaroidResim; try { const k = Math.min(im.width, im.height); x.drawImage(im, (im.width - k) / 2, (im.height - k) / 2 * 0.6, k, k, 32, 32, 448, 448); } catch (e) { x.fillStyle = '#d9c9b0'; x.fillRect(32, 32, 448, 448); }
   x.fillStyle = '#5a3a2a'; x.font = '64px "Great Vibes", cursive'; x.textAlign = 'center'; x.fillText('18 Kasım ♥', 256, 562);
+  try { DG.polaroidURL = c.toDataURL('image/jpeg', 0.9); } catch (e) {}
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.484), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })); return m; }
 function deklansor() { try { if (!sesBagl) return; const c = sesBagl; [0, 0.09].forEach(d => { const b = c.createBuffer(1, 1800, c.sampleRate), v = b.getChannelData(0); for (let k = 0; k < v.length; k++) v[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / v.length, 3);
   const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.35; s.connect(g); g.connect(c.destination); s.start(c.currentTime + d); }); } catch (e) {} }
@@ -647,7 +648,7 @@ DG.guncelle = function (dt, simdi) {
   else if (DG.adim === 21) { const u = Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z), gkGitti = !DG.kisiler[1].g.visible;
     if (gkGitti && u < 2.0 && !DG.yKapiAcil) { DG.yKapiAcil = true; }
     if (gkGitti && u < 1.3 && DG.yKapiAci > 1.0) yatakGir(); }
-  else if (DG.adim === 24) adimDug = ['Salona dön', yatakCik];
+  else if (DG.adim === 24) { const pu = Math.hypot(kon.x - 11.55, kon.z - (ODA2_Z0 + 0.1)); if (pu < 2.9 && DG.polaroidURL && !fotoBak.classList.contains('acik')) adimDug = ['Fotoğrafa bak', () => fotoAc(DG.polaroidURL)]; else if (!fotoBak.classList.contains('acik')) adimDug = ['Salona dön', yatakCik]; }
   else if (DG.adim === 10) { if (dG < 2.6 || DG.saril) adimDug = [DG.saril ? 'Sarılıyorsunuz… ♥' : (DG.sarT >= 3.2 ? 'Sarıl ♥ (bırakınca devam)' : 'Sarılmak için basılı tut ♥'), null]; }
   else if (DG.adim === 6) { const a1 = DG.kisiler[0]; if (Math.hypot(kon.x - a1.x, kon.z - a1.z) < 2.3) adimDug = ['Hediyeni al', sweatHediyesi]; }
   if (adimDug) { if (btn.textContent !== adimDug[0]) btn.textContent = adimDug[0]; btnIs = adimDug[1]; btn.classList.add('acik'); }
@@ -694,7 +695,7 @@ function onune(m, yan) {   // oyuncunun önünde, oda içinde bir nokta
   const fx = -Math.sin(kon.yaw), fz = -Math.cos(kon.yaw), sx = Math.cos(kon.yaw), sz = -Math.sin(kon.yaw);
   return { x: sinir(kon.x + fx * m + sx * (yan || 0), DX - OX + 0.6, DX + OX - 0.6), z: sinir(kon.z + fz * m + sz * (yan || 0), DZ - OZ + 0.9, KAPI_Z - 0.7) };
 }
-function fotoAc(dosya) { const k = fotoBak.querySelector('.fg'); k.innerHTML = ''; const im = new Image(); im.src = 'foto/' + dosya; im.alt = ''; k.appendChild(im); fotoBak.classList.add('acik'); try { fotoAcildi = performance.now(); } catch (e) {} }
+function fotoAc(dosya) { const k = fotoBak.querySelector('.fg'); k.innerHTML = ''; const im = new Image(); im.src = /^data:/.test(dosya) ? dosya : 'foto/' + dosya; im.alt = ''; k.appendChild(im); fotoBak.classList.add('acik'); try { fotoAcildi = performance.now(); } catch (e) {} }
 function otoBakDG(x, z) { try { otoBak(x, z); } catch (e) {} }
 
 // ---------- arka plan şarkısı: Rafat Hasanlı - Eriyorum ----------
