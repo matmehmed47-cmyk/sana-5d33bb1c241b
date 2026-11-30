@@ -540,6 +540,7 @@ function sweatAs() {
 const kuaterY = new THREE.Vector3();
 DG.guncelle = function (dt, simdi) {
   hdCiz(dt);
+  sarkiGuncelle(dt, simdi);
   if (!DG.aktif && !DG.yatak) return;
   const t = simdi / 1000;
   if (DG.msj && simdi < DG.msjBit && !hd.classList.contains('acik')) { if (yonKutu.textContent !== DG.msj) yonKutu.textContent = DG.msj; yonKutu.classList.add('acik'); }
@@ -682,6 +683,17 @@ function onune(m, yan) {   // oyuncunun önünde, oda içinde bir nokta
 function fotoAc(dosya) { const k = fotoBak.querySelector('.fg'); k.innerHTML = ''; const im = new Image(); im.src = 'foto/' + dosya; im.alt = ''; k.appendChild(im); fotoBak.classList.add('acik'); try { fotoAcildi = performance.now(); } catch (e) {} }
 function otoBakDG(x, z) { try { otoBak(x, z); } catch (e) {} }
 
+// ---------- arka plan şarkısı: Rafat Hasanlı - Eriyorum ----------
+function sarkiHazirla() {   // dokunuşun içinde başlatılmalı (telefonlar sesi ancak böyle açar)
+  if (DG.muzik) return; try { const m = new Audio('muzik/eriyorum.mp3'); m.loop = true; m.volume = 0; const p = m.play(); if (p && p.catch) p.catch(() => {}); DG.muzik = m; } catch (e) {} }
+document.addEventListener('visibilitychange', () => { const m = DG.muzik; if (!m) return; if (document.hidden) m.pause(); else if (DG.aktif || DG.yatak) { const p = m.play(); if (p && p.catch) p.catch(() => {}); } });
+function sarkiGuncelle(dt, simdi) {
+  const m = DG.muzik; if (!m) return;
+  let h = 0;
+  if (DG.aktif && DG.yaziT && simdi - DG.yaziT > 11500) { if (!DG.sarkiBasladi) { DG.sarkiBasladi = true; try { m.currentTime = 0; const p = m.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } h = hd.classList.contains('acik') ? 0.3 : 0.55; }
+  const v = m.volume, hiz = h > v ? 0.25 : 0.9; m.volume = sinir(v + (h - v) * Math.min(1, dt * hiz * 2), 0, 1);
+}
+
 // ---------- yükleme ve başlatma ----------
 const yk = new THREE.TextureLoader();
 const doku = (u, ad) => { kpDoku[ad] = yk.load(u); kpDoku[ad].anisotropy = 4; };
@@ -690,7 +702,7 @@ doku('hediye/sweat.webp', 'sweat'); doku('hediye/kutu-ust.jpg', 'kutuUst'); doku
 fetch('hediye/krampon.json').then(r => r.json()).then(j => { KP = j; }).catch(() => {});
 fetch('hediye/sweat.json').then(r => r.json()).then(j => { SW = j; }).catch(() => {});
 if (TEST || DOGUM_ACIK) {
-  const b = bul('basla'); if (b) b.addEventListener('click', () => { setTimeout(ac, 120); });
+  const b = bul('basla'); if (b) b.addEventListener('click', () => { sarkiHazirla(); setTimeout(ac, 120); });
   if (TEST) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım'; }
 }
 })();
