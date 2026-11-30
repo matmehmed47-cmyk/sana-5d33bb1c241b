@@ -143,6 +143,7 @@ function kisiYap(o) {
 // kol duruşları: her kol için [omuz x, omuz z (içe +), dirsek x]
 const POZ = { sarilB: [[-1.15, 0.62, -0.85], [-1.15, 0.62, -0.85]], sarilG: [[-0.85, 0.8, -1.35], [-0.85, 0.8, -1.35]], telefon: [[0, 0.06, -0.08], [-1.2, 0.3, -1.25]], dur: [[0, 0.06, -0.08], [0, 0.06, -0.08]], tasi: [[-0.35, 0.12, -1.25], [-0.35, 0.12, -1.25]], canta: [[0, 0.06, -0.08], [-0.1, -0.05, -0.15]] };
 function pozHedef(k, t, i) {
+  if (k.poz === 'gel') return [POZ.dur[0], [-1.05, -0.05, -0.9 - 0.45 * Math.sin(performance.now() / 160)]];
   if (k.poz && POZ[k.poz]) return POZ[k.poz];
   if (k.o.sallar && t < DG.alkisBit) return [POZ.dur[0], [0, -2.5 - 0.35 * Math.sin(performance.now() / 140), -0.4]];
   if (t < DG.alkisBit && !(k.yol && k.yol.length)) { const c = 0.35 + 0.22 * Math.max(0, Math.sin(performance.now() / 62 + i)); return [[-0.6, c, -0.9], [-0.6, c, -0.9]]; }
@@ -283,7 +284,13 @@ function kur() {
     const n = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry)); DG.fotolar.push({ dosya, mat, bmat, dx: x, dz: z, x: x + n.x * 1.1, z: z + n.z * 1.1 }); };
   const PW = 0.5, PH = 0.667;
   fotoAs('dogum-3.jpg', PW, PH, DX - 1.45, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, Kâbe levhasının solu
-  fotoAs('dogum-4.jpg', PW, PH, DX + 2.05, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, sağı
+  fotoAs('dogum-4.jpg', PW, PH, DX + 3.6, 1.65, DZ - OZ + 0.03, 0);               // kuzey duvarı, kapının sağı
+  // Gülüm'ün odasına kapı (kanepenin sağı)
+  { const yx = DX + 2.35, yz = DZ - OZ; DG.yKapiYer = { x: yx, z: yz + 0.75 };
+    const yk = new THREE.Group(); yk.position.set(yx - 0.46, 0, yz + 0.07); g.add(yk); DG.yKapi = yk; DG.yKapiAci = 0;
+    kutu(yk, 0.92, 2.05, 0.05, La(0xfbfaf6), 0.46, 1.025, 0); kutu(yk, 0.78, 1.86, 0.01, La(0xefe9dc), 0.46, 1.025, 0.03); kutu(yk, 0.12, 0.03, 0.04, Ph(0xc9a24e, 80), 0.82, 1.0, 0.06);
+    const kara = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.05), new THREE.MeshBasicMaterial({ color: 0x1a1412 })); kara.position.set(yx, 1.025, yz + 0.02); g.add(kara);
+    [-0.52, 0.52].forEach(dx => kutu(g, 0.06, 2.1, 0.14, beyaz, yx + dx, 1.05, yz + 0.07)); kutu(g, 1.1, 0.06, 0.14, beyaz, yx, 2.1, yz + 0.07); }
   fotoAs('dogum-2.jpg', 0.9, 0.675, DX - OX + 0.03, 1.62, DZ + 1.4, Math.PI / 2);  // batı duvarı, yemek masasının üstü (toplu)
   fotoAs('dogum-6.jpg', PW, PH, DX - OX + 0.03, 1.62, DZ - 3.3, Math.PI / 2);      // batı duvarı, pencerenin öbür yanı
   fotoAs('dogum-1.jpg', PW, PH, DX - 2.4, 1.6, KAPI_Z - 0.03, Math.PI);            // güney duvarı (kapının iç tarafı)
@@ -457,7 +464,44 @@ function kramponuSergile() {
   // kutu orta sehpanın yanında, krampon sehpanın üstünde
   const k = pumaKutu(); k.scale.setScalar(0.34); k.position.set(DG.ortaSehpa.x + 0.85, 0, DG.ortaSehpa.z + 0.1); k.rotation.y = 0.3; k.userData.kapak.position.set(0.1, 0.09, -0.8); DG.grup.add(k);
   const kp = kramponYap(); kp.scale.setScalar(0.3); kp.position.set(DG.ortaSehpa.x + 0.3, DG.ortaSehpa.y + 0.08, DG.ortaSehpa.z); kp.rotation.y = 0.4; DG.grup.add(kp); DG.sergiKp = kp;
-  DG.adim = 10; DG.sarT = 0; DG.sarK = 0; DG.foto = false; yaz('Gülüm\'e sarılmak için düğmeyi basılı tut. ♥', 30000);
+  DG.adim = 20; DG.sarT = 0; DG.sarK = 0; DG.foto = true; setTimeout(gulumCagirir, 1200);
+}
+function gulumCagirir() {
+  const gk = DG.kisiler[1], Y = DG.yKapiYer; gk.bak = true; gk.poz = 'gel'; yaz('Gülüm: "Gel bir dakika…"', 6000); otoBakDG(gk.x, gk.z);
+  setTimeout(() => { gk.poz = null; gk.bak = false;
+    gk.yol = [{ x: Y.x, z: Y.z + 0.35 }, { x: Y.x, z: Y.z - 0.1 }];
+    gk.varinca = () => { DG.yKapiAcil = true; gk.yonHedef = Math.atan2(kon.x - gk.x, kon.z - gk.z); gk.poz = 'gel';
+      setTimeout(() => { gk.poz = null; gk.yonHedef = null; gk.yol = [{ x: Y.x, z: Y.z - 1.0 }]; gk.varinca = () => { gk.g.visible = false; }; DG.adim = 21; yaz('Gülüm seni odasına çağırıyor. Kapıya yürü.', 30000); }, 1500); }; }, 1800);
+}
+function yatakGir() {
+  DG.adim = 22; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
+  setTimeout(() => { const gk = DG.kisiler[1];
+    DG.aktif = false; DG.yatak = true; DG.grup.visible = false; DG.hemi.visible = false; DG.gun.visible = false;
+    sahne.add(DG.ben); sahne.add(gk.g); gk.g.visible = true; gk.yol = null; gk.varinca = null; gk.poz = null; gk.yonHedef = null;
+    DG.k2Eski = kapi2.acik; kapi2.acik = true;
+    sahne.fog = new THREE.FogExp2(ZEMIN, 0.024); sahne.background = new THREE.Color(ZEMIN); kamera.far = 60; kamera.updateProjectionMatrix();
+    gk.x = 10.7; gk.z = -20.5; kon.x = 9.3; kon.z = -19.1; kon.vx = kon.vz = 0; kon.yaw = Math.atan2(-(gk.x - kon.x), -(gk.z - kon.z)); kon.pitch = -0.06; ikiliYon = kon.yaw; kon.oto = null; DG.kamV = null; gk.bak = true;
+    DG.kamKutu = { x0: HOL_SON + 0.35, x1: ODA2_X1 - 0.3, z0: ODA2_Z0 + 0.3, z1: ODA2_Z1 - 0.3, y1: ODA2_Y - 0.25 };
+    DG.adim = 10; DG.sarT = 0; DG.sarK = 0; gk.sarBas = null; DG.foto = false;
+    setTimeout(() => { try { gecisKutu.classList.remove('acik'); } catch (e) {} yaz('Gülüm\'e sarılmak için düğmeyi basılı tut. ♥', 30000); }, 250); }, 650);
+}
+function ozcekim() {   // sarılmadan sonra Gülüm telefonla ikinizi çeker
+  DG.adim = 23; const gk = DG.kisiler[1]; gk.poz = 'telefon'; yaz('Gülüm: "Dur, bir fotoğraf çekelim!"', 5000);
+  const tel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.012), La(0x1a1a1e)); tel.position.set(0, -0.32, 0.03); tel.rotation.x = Math.PI / 2; gk.g.userData.dirsek[1].add(tel);
+  setTimeout(() => { flas.style.transition = 'none'; flas.style.opacity = '0.6'; deklansor(); requestAnimationFrame(() => requestAnimationFrame(() => { flas.style.transition = 'opacity .8s'; flas.style.opacity = '0'; }));
+    const p = polaroidYap(), wp = new THREE.Vector3(); tel.getWorldPosition(wp); p.position.copy(wp); p.scale.setScalar(0.3); sahne.add(p); DG.yatakObje = (DG.yatakObje || []).concat([p]);
+    DG.polUc = { m: p, t: 0, a: wp.clone(), b: new THREE.Vector3(12.55, 1.75, ODA2_Z0 + 0.04), ry: 0, oda2: true }; }, 1500);
+  setTimeout(() => { gk.poz = null; tel.parent.remove(tel); DG.adim = 24; yaz('Herkes salonda bekliyor.', 20000); }, 3200);
+}
+function yatakCik() {
+  DG.adim = 25; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
+  setTimeout(() => { const gk = DG.kisiler[1], Y = DG.yKapiYer;
+    DG.yatak = false; DG.aktif = true; DG.grup.visible = true; DG.hemi.visible = true; DG.gun.visible = true; DG.kamKutu = null;
+    DG.grup.add(DG.ben); DG.grup.add(gk.g); kapi2.acik = DG.k2Eski;
+    sahne.fog = new THREE.FogExp2(0x2a2420, 0.02); sahne.background = new THREE.Color(0x2a2420); kamera.far = 60; kamera.updateProjectionMatrix();
+    kon.x = Y.x; kon.z = Y.z + 0.6; kon.vx = kon.vz = 0; kon.yaw = Math.PI; kon.pitch = -0.06; ikiliYon = kon.yaw; DG.kamV = null; DG.yKapiAcil = false;
+    gk.x = Y.x - 0.7; gk.z = Y.z + 0.5; gk.bak = true; DG.sarK = 0;
+    setTimeout(() => { try { gecisKutu.classList.remove('acik'); } catch (e) {} sarilmaBitti(); }, 250); }, 650);
 }
 function sarilmaBitti() {
   DG.adim = 11; const gk = DG.kisiler[1]; gk.bak = false; gk.yonHedef = null;
@@ -496,12 +540,12 @@ function sweatAs() {
 const kuaterY = new THREE.Vector3();
 DG.guncelle = function (dt, simdi) {
   hdCiz(dt);
-  if (!DG.aktif) return;
+  if (!DG.aktif && !DG.yatak) return;
   const t = simdi / 1000;
   if (DG.msj && simdi < DG.msjBit && !hd.classList.contains('acik')) { if (yonKutu.textContent !== DG.msj) yonKutu.textContent = DG.msj; yonKutu.classList.add('acik'); }
   else if (DG.msj && simdi >= DG.msjBit) yazKapa();
   { let hedef = null; const gk0 = DG.kisiler[1];
-    if (DG.adim === 0) hedef = { x: DX, z: KAPI_Z + 0.9 }; else if ((DG.adim === 2 || DG.adim === 4) && !(gk0.yol && gk0.yol.length)) hedef = gk0; else if (DG.adim === 6) hedef = DG.kisiler[0];
+    if (DG.adim === 0) hedef = { x: DX, z: KAPI_Z + 0.9 }; else if (DG.adim === 21) hedef = { x: DG.yKapiYer.x, z: DG.yKapiYer.z - 0.55 }; else if ((DG.adim === 2 || DG.adim === 4) && !(gk0.yol && gk0.yol.length)) hedef = gk0; else if (DG.adim === 6) hedef = DG.kisiler[0];
     DG.halka.visible = !!hedef; if (hedef) { DG.halka.position.x = hedef.x; DG.halka.position.z = hedef.z + (DG.adim === 0 ? 0 : 0.55); const p = 0.5 + 0.5 * Math.sin(t * 4); DG.halka.material.opacity = 0.25 + 0.5 * p; DG.halka.scale.setScalar(0.9 + 0.2 * p); } }
   // ışık
   DG.isik += (DG.isikHedef - DG.isik) * Math.min(1, dt * 1.6);
@@ -509,6 +553,7 @@ DG.guncelle = function (dt, simdi) {
     f.mat.color.setScalar(p); f.bmat.color.setScalar(p); f.bmat.opacity = 1 - net; });
   DG.avizeIsik.intensity = 1.1 * DG.isik; DG.hemi.intensity = 0.15 + 0.55 * DG.isik; DG.gun.intensity = 0.45 * DG.isik;
   (DG.laleler || []).forEach(l => l.material.emissive.setRGB(0.55 * DG.isik, 0.45 * DG.isik, 0.25 * DG.isik));
+  if (DG.yKapi) { DG.yKapiAci += ((DG.yKapiAcil ? 1.5 : 0) - DG.yKapiAci) * Math.min(1, dt * 3); DG.yKapi.rotation.y = -DG.yKapiAci; }
   // kapı
   if (DG.kapiAciliyor) { DG.kapiAci = Math.min(1.75, DG.kapiAci + dt * 1.6); DG.kapi.rotation.y = DG.kapiAci; }
   // yazı
@@ -533,13 +578,14 @@ DG.guncelle = function (dt, simdi) {
     if (gk.sarBas) { const d0x = gk.sarBas.x - kon.x, d0z = gk.sarBas.z - kon.z, d0 = Math.hypot(d0x, d0z) || 1, e = DG.sarK * DG.sarK * (3 - 2 * DG.sarK), hd = d0 + (0.34 - d0) * e;
       gk.x = kon.x + d0x / d0 * hd; gk.z = kon.z + d0z / d0 * hd; gk.poz = DG.sarK > 0.08 ? 'sarilG' : null; gk.g.userData.bas.rotation.z = -0.18 * e; DG.ben.userData.bas.rotation.z = 0.18 * e; }
     if (DG.sarK > 0) { kon.donuk = performance.now() + 150; DG.isikHedef = 1 - 0.3 * DG.sarK; }
-    if (DG.saril && DG.adim === 10) { DG.sarT += dt; DG.kalpT = (DG.kalpT || 0) - dt; if (DG.kalpT <= 0) { DG.kalpT = 0.45; kalpCikar((kon.x + gk.x) / 2, 1.95, (kon.z + gk.z) / 2); } if (DG.sarT > 1.6 && !DG.foto) fotoCek(); }
-    if (DG.adim === 10 && !DG.saril && DG.sarK <= 0 && DG.sarT >= 3.2) { gk.sarBas = null; gk.poz = null; DG.isikHedef = 1; sarilmaBitti(); }
+    if (DG.saril && DG.adim === 10) { DG.sarT += dt; DG.kalpT = (DG.kalpT || 0) - dt; if (DG.kalpT <= 0) { DG.kalpT = 0.45; kalpCikar((kon.x + gk.x) / 2, 1.95, (kon.z + gk.z) / 2); } }
+    if (DG.adim === 10 && !DG.saril && DG.sarK <= 0 && DG.sarT >= 3.2) { gk.sarBas = null; gk.poz = null; DG.isikHedef = 1; if (DG.yatak) ozcekim(); else sarilmaBitti(); }
     if (DG.sarK <= 0 && gk.sarBas && !DG.saril) { gk.x = gk.sarBas.x; gk.z = gk.sarBas.z; } }
   // polaroid duvara uçar
   if (DG.polUc) { const u = DG.polUc; u.t = Math.min(1, u.t + dt / 1.5); const e = u.t * u.t * (3 - 2 * u.t);
-    u.m.position.lerpVectors(u.a, u.b, e); u.m.position.y += Math.sin(e * Math.PI) * 0.5; u.m.scale.setScalar(0.3 + 0.7 * e); u.m.rotation.set(0, -Math.PI / 2 * e + (1 - e) * 2 * Math.PI, (1 - e) * 0.6);
-    if (u.t >= 1) { u.m.rotation.set(0, -Math.PI / 2, 0.04); DG.fotolar.push({ dosya: 'dogum-5.jpg', mat: { color: { setScalar() {} } }, bmat: { color: { setScalar() {} }, opacity: 0 }, dx: u.b.x, dz: u.b.z, x: u.b.x - 1.1, z: u.b.z }); DG.polUc = null; } }
+    u.m.position.lerpVectors(u.a, u.b, e); u.m.position.y += Math.sin(e * Math.PI) * 0.5; u.m.scale.setScalar(0.3 + 0.7 * e); const ry = u.ry != null ? u.ry : -Math.PI / 2; u.m.rotation.set(0, ry * e + (1 - e) * 2 * Math.PI, (1 - e) * 0.6);
+    if (u.t >= 1 && u.oda2) { u.m.rotation.set(0, 0, -0.04); DG.polUc = null; }
+    else if (u.t >= 1) { u.m.rotation.set(0, -Math.PI / 2, 0.04); DG.fotolar.push({ dosya: 'dogum-5.jpg', mat: { color: { setScalar() {} } }, bmat: { color: { setScalar() {} }, opacity: 0 }, dx: u.b.x, dz: u.b.z, x: u.b.x - 1.1, z: u.b.z }); DG.polUc = null; } }
   // ben (kukla)
   if (DG.benAktif && !(DG.sarK > 0) && Math.hypot(kon.vx, kon.vz) > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !kon.oto) {
     let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
@@ -585,6 +631,8 @@ DG.guncelle = function (dt, simdi) {
   else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
   else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
   else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
+  else if (DG.adim === 21) { if (Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z) < 1.3) yatakGir(); }
+  else if (DG.adim === 24) adimDug = ['Salona dön', yatakCik];
   else if (DG.adim === 10) { if (dG < 2.6 || DG.saril) adimDug = [DG.saril ? 'Sarılıyorsunuz… ♥' : (DG.sarT >= 3.2 ? 'Sarıl ♥ (bırakınca devam)' : 'Sarılmak için basılı tut ♥'), null]; }
   else if (DG.adim === 6) { const a1 = DG.kisiler[0]; if (Math.hypot(kon.x - a1.x, kon.z - a1.z) < 2.3) adimDug = ['Hediyeni al', sweatHediyesi]; }
   if (adimDug) { if (btn.textContent !== adimDug[0]) btn.textContent = adimDug[0]; btnIs = adimDug[1]; btn.classList.add('acik'); }
@@ -615,13 +663,15 @@ DG.kamOzel = function (kam) {
   // odada: omuz üstü kamera (yüksek, hafif sağda, öne bakar); kukla görüşü kapatmaz
   if (DG.benAktif) { const sy = Math.sin(kon.yaw), cy = Math.cos(kon.yaw), fx = -sy, fz = -cy, rx = cy, rz = -sy;
     let hx = kon.x - fx * 2.3 + rx * 0.38, hz = kon.z - fz * 2.3 + rz * 0.38;
-    hx = sinir(hx, DX - OX + 0.25, DX + OX - 0.25); hz = sinir(hz, DZ - OZ + 0.25, KAPI_Z - 0.15);
-    const hy = sinir(1.95 - kon.pitch * 1.2, 1.4, YUK - 0.25);
+    const KK = DG.kamKutu || { x0: DX - OX + 0.25, x1: DX + OX - 0.25, z0: DZ - OZ + 0.25, z1: KAPI_Z - 0.15, y1: YUK - 0.25 };
+    hx = sinir(hx, KK.x0, KK.x1); hz = sinir(hz, KK.z0, KK.z1);
+    const hy = sinir(1.95 - kon.pitch * 1.2, 1.4, KK.y1);
     if (!DG.kamV) DG.kamV = new THREE.Vector3(hx, hy, hz); else { DG.kamV.x += (hx - DG.kamV.x) * 0.16; DG.kamV.y += (hy - DG.kamV.y) * 0.16; DG.kamV.z += (hz - DG.kamV.z) * 0.16; }
     kam.position.copy(DG.kamV); kam.lookAt(kon.x + fx * 1.9, 1.05 + kon.pitch * 2.2, kon.z + fz * 1.9); }
   const k = DG.sarK || 0; if (k < 0.005) return; const gk = DG.kisiler[1], e = k * k * (3 - 2 * k);
   const mx = (kon.x + gk.x) / 2, mz = (kon.z + gk.z) / 2, dx = gk.x - kon.x, dz = gk.z - kon.z, d = Math.hypot(dx, dz) || 1, sx = dz / d * DG.sarYan, sz = -dx / d * DG.sarYan;
-  const hx = sinir(mx + sx * 2.1, DX - OX + 0.3, DX + OX - 0.3), hz = sinir(mz + sz * 2.1, DZ - OZ + 0.3, KAPI_Z - 0.2);
+  const KK = DG.kamKutu || { x0: DX - OX + 0.3, x1: DX + OX - 0.3, z0: DZ - OZ + 0.3, z1: KAPI_Z - 0.2 };
+  const hx = sinir(mx + sx * 2.1, KK.x0, KK.x1), hz = sinir(mz + sz * 2.1, KK.z0, KK.z1);
   kam.position.set(kam.position.x + (hx - kam.position.x) * e, kam.position.y + (1.5 - kam.position.y) * e, kam.position.z + (hz - kam.position.z) * e);
   const lx = kon.x + (mx - kon.x) * e, ly = 1.25 + 0.1 * e, lz = kon.z + (mz - kon.z) * e; kam.lookAt(lx, ly, lz);
 };
