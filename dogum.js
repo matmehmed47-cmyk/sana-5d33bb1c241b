@@ -2,7 +2,7 @@
 // Deneme: adresin sonuna ?oda=dogum eklenince oyun doğrudan bu odanın kapısından başlar.
 // Normal oyunda şimdilik kapalı (DOGUM_ACIK=false), bitince son odadan bağlanacak.
 (function () {
-const DOGUM_ACIK = false;
+const DOGUM_ACIK = true;   // normal oyunda Kapadokya → 18 Kasım → Henüz yazılmamış sayfalar
 const TEST = /[?&]oda=dogum/.test(location.search);
 const DX = 15000, DZ = -3000, OX = 5.2, OZ = 4.2, YUK = 2.75, KOR = 5.5, KG = 1.2, KAP = 0.7;   // KG: koridor yarı genişliği, KAP: kapı yarı genişliği   // salon yarı ölçüleri, koridor boyu
 const KAPI_Z = DZ + OZ;
