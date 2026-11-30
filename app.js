@@ -5025,7 +5025,7 @@ function kare(simdi) {
     if (t['arrowright']) { kon.yaw -= 1.6 * dt; kon.dragX += 280 * dt; kon.bakToplam += 500 * dt; sonBakZaman = performance.now(); }
     es.girdiIleri = ileri;
     if (performance.now() < kon.donuk || surus.oturuyor || park.aktif || ey.kilit || kp.kilit || es.tramda) { ileri = 0; yan = 0; kon.vx = 0; kon.vz = 0; }  // odaya girince yazıyı okusun / koltukta otururken yürümez
-    const hiz = kp.atv ? 7.2 * kp.hizCarp : (ey.bisik ? 5.4 : (es.aktif ? (es.kayikta ? 2.0 : 2.6) : 2.2));
+    const hiz = (window.DG && DG.aktif && DG.hiz) ? DG.hiz : (kp.atv ? 7.2 * kp.hizCarp : (ey.bisik ? 5.4 : (es.aktif ? (es.kayikta ? 2.0 : 2.6) : 2.2)));
     const sy = Math.sin(kon.yaw), cy = Math.cos(kon.yaw);
     let mx = -sy * ileri + cy * yan, mz = -cy * ileri - sy * yan;
     const ml = Math.hypot(mx, mz);
