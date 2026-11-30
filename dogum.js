@@ -620,7 +620,9 @@ function yatakGir() {
     sahne.add(DG.ben); sahne.add(gk.g); gk.g.visible = true; gk.yol = null; gk.varinca = null; gk.poz = null; gk.yonHedef = null;
     DG.k2Eski = kapi2.acik; kapi2.acik = true;
     if (!DG.yIsik) { DG.yIsik = new THREE.PointLight(0xffd6a0, 0, 16, 1.3); DG.yIsik.position.set(11.6, 2.75, -20.2); sahne.add(DG.yIsik); DG.yHemi = new THREE.HemisphereLight(0xfff0dc, 0x5a4a40, 0); sahne.add(DG.yHemi); }
-    DG.yIsik.visible = true; DG.yHemi.visible = true; DG.yAydin = 0.2;
+    DG.yIsik.visible = true; DG.yHemi.visible = true; DG.yAydin = 0;
+    // odadaki tüm ışıkları kaydet: karanlıktan başlayıp sarılınca eski hâline dönecek
+    DG.yLamba = []; sahne.traverse(o => { if (o.isLight && o !== DG.yIsik && o !== DG.yHemi && o.visible) DG.yLamba.push({ l: o, i: o.intensity }); });
     sahne.fog = new THREE.FogExp2(ZEMIN, 0.024); sahne.background = new THREE.Color(ZEMIN); kamera.far = 60; kamera.updateProjectionMatrix();
     gk.x = 10.7; gk.z = -20.5; kon.x = 9.3; kon.z = -19.1; kon.vx = kon.vz = 0; kon.yaw = Math.atan2(-(gk.x - kon.x), -(gk.z - kon.z)); kon.pitch = -0.06; ikiliYon = kon.yaw; kon.oto = null; DG.kamV = null; gk.bak = true;
     DG.kamKutu = { x0: HOL_SON + 0.35, x1: ODA2_X1 - 0.3, z0: ODA2_Z0 + 0.3, z1: ODA2_Z1 - 0.3, y1: ODA2_Y - 0.25 };
@@ -638,7 +640,7 @@ function ozcekim() {   // sarılmadan sonra Gülüm telefonla ikinizi çeker
 function yatakCik() {
   DG.adim = 25; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
   setTimeout(() => { const gk = DG.kisiler[1], Y = DG.yKapiYer;
-    DG.yatak = false; DG.aktif = true; if (DG.yIsik) { DG.yIsik.visible = false; DG.yHemi.visible = false; } DG.grup.visible = true; DG.hemi.visible = true; DG.gun.visible = true; DG.kamKutu = null;
+    DG.yatak = false; DG.aktif = true; if (DG.yIsik) { DG.yIsik.visible = false; DG.yHemi.visible = false; } (DG.yLamba || []).forEach(o => { o.l.intensity = o.i; }); DG.yLamba = null; DG.grup.visible = true; DG.hemi.visible = true; DG.gun.visible = true; DG.kamKutu = null;
     DG.grup.add(DG.ben); DG.grup.add(gk.g); kapi2.acik = DG.k2Eski;
     sahne.fog = new THREE.FogExp2(0x2a2420, 0.02); sahne.background = new THREE.Color(0x2a2420); kamera.far = 60; kamera.updateProjectionMatrix();
     kon.x = Y.x; kon.z = Y.z + 0.6; kon.vx = kon.vz = 0; kon.yaw = Math.PI; kon.pitch = -0.06; ikiliYon = kon.yaw; DG.kamV = null; DG.yKapiAcil = false;
@@ -784,8 +786,9 @@ DG.guncelle = function (dt, simdi) {
     if (u.t >= 1 && u.oda2) { u.m.rotation.set(0, 0, -0.04); DG.polUc = null; }
     else if (u.t >= 1) { u.m.rotation.set(0, -Math.PI / 2, 0.04); DG.fotolar.push({ dosya: 'dogum-5.jpg', mat: { color: { setScalar() {} } }, bmat: { color: { setScalar() {} }, opacity: 0 }, dx: u.b.x, dz: u.b.z, x: u.b.x - 1.1, z: u.b.z }); DG.polUc = null; } }
   try { zerPuan.visible = !(DG.benAktif && (DG.aktif || DG.yatak)); } catch (e) {}   // harflerin kalp izi kuklada çıkmasın
-  if (DG.yatak && DG.yIsik) { const sk = DG.sarK || 0, e = sk * sk * (3 - 2 * sk), hedef = Math.max(0.2 + 0.8 * e, DG.sarT >= 3.2 ? 0.8 : 0); DG.yAydin += (hedef - DG.yAydin) * Math.min(1, dt * 1.2);
-    DG.yIsik.intensity = 1.5 * DG.yAydin; DG.yHemi.intensity = 0.75 * DG.yAydin; if (sahne.fog && sahne.fog.density !== undefined) sahne.fog.density = 0.024 - 0.017 * DG.yAydin; }
+  if (DG.yatak && DG.yIsik) { const sk = DG.sarK || 0, e = sk * sk * (3 - 2 * sk), hedef = Math.max(e, DG.sarT >= 3.2 ? 1 : 0); DG.yAydin += (hedef - DG.yAydin) * Math.min(1, dt * (hedef > DG.yAydin ? 0.9 : 1.5));
+    const f = 0.06 + 0.94 * DG.yAydin; (DG.yLamba || []).forEach(o => { o.l.intensity = o.i * f; });
+    DG.yIsik.intensity = 0.05 + 1.2 * DG.yAydin; DG.yHemi.intensity = 0.6 * DG.yAydin; if (sahne.fog && sahne.fog.density !== undefined) sahne.fog.density = 0.05 - 0.043 * DG.yAydin; }
   // ben (kukla)
   if (DG.benAktif && !(DG.sarK > 0) && Math.hypot(kon.vx, kon.vz) > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !kon.oto) {
     let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
