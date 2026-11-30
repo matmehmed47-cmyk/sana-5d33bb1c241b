@@ -5049,7 +5049,7 @@ function kare(simdi) {
     }
 
     // sınırlar
-    if (yo.aktif) yoSinir(); else if (kp.aktif) kpSinir(); else if (es.aktif) esSinir(); else if (ey.aktif) eySinir();
+    if (window.DG && DG.aktif) DG.sinir(); else if (yo.aktif) yoSinir(); else if (kp.aktif) kpSinir(); else if (es.aktif) esSinir(); else if (ey.aktif) eySinir();
     else if (K3.acik && kon.z > ODA2_Z1 - 0.2 && kon.x > 2.5) {
       // gül kapısının ötesi: hol ve üçüncü oda
       if (kon.z < HOL3_Z1 + 0.2) kon.x = sinir(kon.x, K3.x - 0.45, K3.x + 0.45);
@@ -5195,6 +5195,7 @@ function kare(simdi) {
   esGuncelle(dt, simdi);
   kpGuncelle(dt, simdi);
   yoGuncelle(dt, simdi);
+  if (window.DG && DG.guncelle) DG.guncelle(dt, simdi);
   if (park.aktif) parkGuncelle(dt, simdi);
 
   // kamera: karakterin arkasında, bakış yönünün tersinde
@@ -5263,6 +5264,7 @@ function kare(simdi) {
     kamera.position.copy(surus.kam);
     kamera.lookAt(surus.x + fx * 1.6, 0.45, surus.z + fz * 1.6);
   } else {
+    if (window.DG && DG.aktif) { const k = DG.kamSinir(cx, cy2, cz); cx = k[0]; cy2 = k[1]; cz = k[2]; }
     kamera.position.set(cx, cy2, cz);
     kamera.lookAt(hx, hy + 0.15, hz);
   }
