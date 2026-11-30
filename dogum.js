@@ -774,7 +774,10 @@ doku('hediye/sweat.webp', 'sweat'); doku('hediye/kutu-ust.jpg', 'kutuUst'); doku
 fetch('hediye/krampon.json').then(r => r.json()).then(j => { KP = j; }).catch(() => {});
 fetch('hediye/sweat.json').then(r => r.json()).then(j => { SW = j; }).catch(() => {});
 DG.acik = DOGUM_ACIK;
-{ const b = bul('basla'); if (b) b.addEventListener('click', () => { if (TEST || DOGUM_ACIK) sarkiHazirla(); if (TEST) setTimeout(ac, 120); }); }
+const TEST_KP = /[?&]oda=kapadokya/.test(location.search);   // deneme: doğrudan Kapadokya'dan başlar
+{ const b = bul('basla'); if (b) b.addEventListener('click', () => { if (TEST || DOGUM_ACIK) sarkiHazirla(); if (TEST) setTimeout(ac, 120);
+  if (TEST_KP) setTimeout(() => { try { if (!ey.grup) ey.grup = new THREE.Group(); if (!ey.hemi) ey.hemi = new THREE.Object3D(); if (!ey.gun) ey.gun = new THREE.Object3D(); if (!ey.mumIsik) ey.mumIsik = []; kpAc(); setTimeout(() => { try { const kd = kp.kapiD; if (kd && !kd.acik) { kd.acik = true; kd.panel.visible = true; } } catch (e) {} }, 1500); } catch (e) { console.error(e); } }, 120); }); }
+if (TEST_KP) { const h = document.querySelector('#giris h1'); if (h) h.textContent = 'Kapadokya'; }
 if (TEST || DOGUM_ACIK) {
   if (TEST) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım'; }
 }
