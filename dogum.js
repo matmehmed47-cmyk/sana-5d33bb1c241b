@@ -869,6 +869,15 @@ const TEST_KP = /[?&]oda=kapadokya/.test(location.search);   // deneme: doğruda
 { const b = bul('basla'); if (b) b.addEventListener('click', () => { if (TEST || DOGUM_ACIK) sarkiHazirla(); if (TEST) setTimeout(ac, 120);
   if (TEST_KP) setTimeout(() => { try { if (!ey.grup) ey.grup = new THREE.Group(); if (!ey.hemi) ey.hemi = new THREE.Object3D(); if (!ey.gun) ey.gun = new THREE.Object3D(); if (!ey.mumIsik) ey.mumIsik = []; kpAc(); setTimeout(() => { try { const kd = kp.kapiD; if (kd && !kd.acik) { kd.acik = true; kd.panel.visible = true; } } catch (e) {} }, 1500); } catch (e) { console.error(e); } }, 120); }); }
 if (TEST_KP) { const h = document.querySelector('#giris h1'); if (h) h.textContent = 'Kapadokya'; }
+// sadece gezmek için: ?oda=dogum&gez → akış yok, doğrudan salonun içi, ışıklar ve süsler açık
+const GEZ = TEST && /[?&]gez\b/.test(location.search);
+function gezAc() {
+  DG.soruCoz = true; DG.adim = 99; DG.isik = 1; DG.isikHedef = 1; DG.kapiAci = 0; DG.kapiKapandi = true;
+  kon.x = DX + 0.3; kon.z = KAPI_Z - 1.6; kon.yaw = 0; kon.pitch = -0.06; ikiliYon = 0; DG.kam = null; DG.kamV = null;
+  ikili.visible = false; DG.icerde = true; DG.benAktif = true; DG.hiz = 1.6; DG.ben.visible = true; DG.bakEk = 0.42; DG.kamEk = 0.5;
+  yaz('Odayı gez. Fotoğraflara ve arkadaşlarına yaklaşabilirsin.', 7000);
+}
+if (GEZ) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım · Gezinti'; const b = bul('basla'); if (b) b.addEventListener('click', () => setTimeout(gezAc, 260)); }
 if (TEST || DOGUM_ACIK) {
   if (TEST) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım'; }
 }
