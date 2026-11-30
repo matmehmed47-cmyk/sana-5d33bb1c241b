@@ -244,6 +244,20 @@ function kur() {
   DG.avizeIsik = new THREE.PointLight(0xffe2b0, 0, 12, 1.6); DG.avizeIsik.position.set(DX + 0.3, YUK - 0.45, DZ - 1.2); g.add(DG.avizeIsik);
   DG.hemi = new THREE.HemisphereLight(0xfff5e6, 0x6a5040, 0.1); DG.hemi.visible = false; sahne.add(DG.hemi);
   DG.gun = new THREE.DirectionalLight(0xfff2dc, 0.0); DG.gun.position.set(DX - 6, 6, DZ + 1); DG.gun.target.position.set(DX, 0, DZ); sahne.add(DG.gun); sahne.add(DG.gun.target); DG.gun.visible = false;
+  // duvar fotoğrafları (18 Kasım)
+  DG.fotolar = [];
+  const fotoAs = (dosya, w, h, x, y, z, ry) => { const fg = new THREE.Group(); fg.position.set(x, y, z); fg.rotation.y = ry; g.add(fg);
+    kutu(fg, w + 0.12, h + 0.12, 0.04, Ph(0x5a3418, 30), 0, 0, 0); kutu(fg, w + 0.05, h + 0.05, 0.045, La(0xf7f2e8), 0, 0, 0.003);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff }); const fm = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); fm.position.z = 0.03; fg.add(fm);
+    new THREE.TextureLoader().load('foto/' + dosya, t => { t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+    const n = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry)); DG.fotolar.push({ dosya, mat, x: x + n.x * 1.1, z: z + n.z * 1.1 }); };
+  const PW = 0.5, PH = 0.667;
+  fotoAs('dogum-3.jpg', PW, PH, DX - 1.45, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, Kâbe levhasının solu
+  fotoAs('dogum-4.jpg', PW, PH, DX + 2.05, 1.65, DZ - OZ + 0.03, 0);              // kuzey duvarı, sağı
+  fotoAs('dogum-2.jpg', 0.9, 0.675, DX - OX + 0.03, 1.62, DZ + 1.4, Math.PI / 2);  // batı duvarı, yemek masasının üstü (toplu)
+  fotoAs('dogum-6.jpg', PW, PH, DX - OX + 0.03, 1.62, DZ - 3.3, Math.PI / 2);      // batı duvarı, pencerenin öbür yanı
+  fotoAs('dogum-1.jpg', PW, PH, DX - 2.4, 1.6, KAPI_Z - 0.03, Math.PI);            // güney duvarı (kapının iç tarafı)
+  fotoAs('dogum-5.jpg', PW, PH, DX + 2.4, 1.6, KAPI_Z - 0.03, Math.PI);
   // kişiler: soldan sağa (kapıdan bakınca)
   const K = [
     { ad: 'arkadas1', ten: 0xe8c2a0, sac: 'dalgali', ust: 0xb0875a, icust: 0xffffff, fermuar: 1, pant: 0x2b3a57, ayak: 0x333333, x: -1.35 },
@@ -410,6 +424,7 @@ DG.guncelle = function (dt, simdi) {
     DG.halka.visible = !!hedef; if (hedef) { DG.halka.position.x = hedef.x; DG.halka.position.z = hedef.z + (DG.adim === 0 ? 0 : 0.55); const p = 0.5 + 0.5 * Math.sin(t * 4); DG.halka.material.opacity = 0.25 + 0.5 * p; DG.halka.scale.setScalar(0.9 + 0.2 * p); } }
   // ışık
   DG.isik += (DG.isikHedef - DG.isik) * Math.min(1, dt * 1.6);
+  (DG.fotolar || []).forEach(f => f.mat.color.setScalar(0.3 + 0.7 * DG.isik));
   DG.avizeIsik.intensity = 1.1 * DG.isik; DG.hemi.intensity = 0.15 + 0.55 * DG.isik; DG.gun.intensity = 0.45 * DG.isik;
   (DG.laleler || []).forEach(l => l.material.emissive.setRGB(0.55 * DG.isik, 0.45 * DG.isik, 0.25 * DG.isik));
   // kapı
@@ -441,12 +456,15 @@ DG.guncelle = function (dt, simdi) {
   // düğmeler ve ipuçları
   const gk = DG.kisiler[1], dk = Math.hypot(kon.x - DX, kon.z - KAPI_Z), dG = Math.hypot(kon.x - gk.x, kon.z - gk.z);
   if (hd.classList.contains('acik')) return;
-  if (DG.adim === 0) { if (dk < 1.7) dugme('Kapıyı aç', kapiyiAc); else dugmeKapa(); }
-  else if (DG.adim === 1 && simdi - DG.t0 > 0) { if (DG.kapiAci > 1.2) DG.adim = 2; }
-  else if (DG.adim === 2) { if (dG < 1.9) dugme('Mumları üfle', mumlariUfle); else dugmeKapa(); }
-  else if (DG.adim === 4) { if (dG < 2.2) dugme('Hediyeni al', kramponHediyesi); else dugmeKapa(); }
-  else if (DG.adim === 6) { const a1 = DG.kisiler[0]; if (Math.hypot(kon.x - a1.x, kon.z - a1.z) < 2.3) dugme('Hediyeni al', sweatHediyesi); else dugmeKapa(); }
-  else dugmeKapa();
+  let adimDug = null;
+  if (DG.adim === 0) { if (dk < 1.7) adimDug = ['Kapıyı aç', kapiyiAc]; }
+  else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
+  else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
+  else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
+  else if (DG.adim === 6) { const a1 = DG.kisiler[0]; if (Math.hypot(kon.x - a1.x, kon.z - a1.z) < 2.3) adimDug = ['Hediyeni al', sweatHediyesi]; }
+  if (adimDug) dugme(adimDug[0], adimDug[1]);
+  else { let en = null, eu = 1.5; if (DG.adim >= 2 && !fotoBak.classList.contains('acik')) (DG.fotolar || []).forEach(f => { const u = Math.hypot(kon.x - f.x, kon.z - f.z); if (u < eu) { eu = u; en = f; } });
+    if (en) dugme('Fotoğrafa bak', () => fotoAc(en.dosya)); else dugmeKapa(); }
 };
 // ---------- sınırlar ve kamera ----------
 const ENG = () => { const e = [{ x: DX + 0.3, z: DZ - OZ + 0.5, r: 1.0 }, { x: DX + 1.2, z: DZ - OZ + 0.5, r: 0.5 }, { x: DX - 0.6, z: DZ - OZ + 0.5, r: 0.5 }, { x: DG.masa.x - 0.5, z: DG.masa.z, r: 0.62 }, { x: DG.masa.x + 0.5, z: DG.masa.z, r: 0.62 },
@@ -472,6 +490,7 @@ function onune(m, yan) {   // oyuncunun önünde, oda içinde bir nokta
   const fx = -Math.sin(kon.yaw), fz = -Math.cos(kon.yaw), sx = Math.cos(kon.yaw), sz = -Math.sin(kon.yaw);
   return { x: sinir(kon.x + fx * m + sx * (yan || 0), DX - OX + 0.6, DX + OX - 0.6), z: sinir(kon.z + fz * m + sz * (yan || 0), DZ - OZ + 0.9, KAPI_Z - 0.7) };
 }
+function fotoAc(dosya) { const k = fotoBak.querySelector('.fg'); k.innerHTML = ''; const im = new Image(); im.src = 'foto/' + dosya; im.alt = ''; k.appendChild(im); fotoBak.classList.add('acik'); try { fotoAcildi = performance.now(); } catch (e) {} }
 function otoBakDG(x, z) { try { otoBak(x, z); } catch (e) {} }
 
 // ---------- yükleme ve başlatma ----------
