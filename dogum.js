@@ -469,7 +469,7 @@ function kramponuSergile() {
 function gulumCagirir() {
   const gk = DG.kisiler[1], Y = DG.yKapiYer; gk.bak = true; gk.poz = 'gel'; yaz('Gülüm: "Gel bir dakika…"', 6000); otoBakDG(gk.x, gk.z);
   setTimeout(() => { gk.poz = null; gk.bak = false;
-    gk.yol = [{ x: Y.x, z: Y.z + 0.35 }, { x: Y.x, z: Y.z - 0.1 }];
+    const sira = DZ - 0.3; gk.yol = (gk.z > sira - 0.4 ? [{ x: Math.max(gk.x, DX + 2.45), z: Math.max(gk.z, sira + 0.6) }, { x: DX + 2.45, z: Y.z + 0.6 }] : []).concat([{ x: Y.x, z: Y.z + 0.35 }, { x: Y.x, z: Y.z - 0.1 }]);
     gk.varinca = () => { DG.yKapiAcil = true; gk.yonHedef = Math.atan2(kon.x - gk.x, kon.z - gk.z); gk.poz = 'gel';
       setTimeout(() => { gk.poz = null; gk.yonHedef = null; gk.yol = [{ x: Y.x, z: Y.z - 1.0 }]; gk.varinca = () => { gk.g.visible = false; }; DG.adim = 21; yaz('Gülüm seni odasına çağırıyor. Kapıya yürü.', 30000); }, 1500); }; }, 1800);
 }
@@ -602,12 +602,22 @@ DG.guncelle = function (dt, simdi) {
     b.position.y = Math.abs(Math.sin(DG.benYur)) * 0.025 * Math.min(1, hiz / 1.6); }
   // kişiler: yürüme (çarpmadan), duruş, eğilme, bakma
   const esya = ENG_ESYA();
-  DG.kisiler.forEach((k, i) => { const u = k.g.userData;
+  DG.kisiler.forEach((k, i) => { const u = k.g.userData; if (k.yolVerT > 0) k.yolVerT -= dt;
     if (k.yol && k.yol.length) { const h = k.yol[0], dx = h.x - k.x, dz = h.z - k.z, d = Math.hypot(dx, dz); k.wt = (k.wt || 0) + dt;
       if (d < 0.12 || k.wt > 9) { k.yol.shift(); k.wt = 0; if (!k.yol.length && k.varinca) { const f = k.varinca; k.varinca = null; f(); } }
       else { const v = Math.min(d, dt * 1.1); k.x += dx / d * v; k.z += dz / d * v;
-        const liste = esya.concat(DG.kisiler.filter(o => o !== k).map(o => ({ x: o.x, z: o.z, r: 0.34 })), [{ x: kon.x, z: kon.z, r: 0.4 }]);
-        if (d > 0.5) engelleriItele(k, 0.25, false, liste);
+        // takılma kurtarması: 1 sn'de 15 cm'den az ilerlerse kısa süre engelleri yok sayar
+        k.ilT = (k.ilT || 0) + dt; if (k.ilX == null) { k.ilX = k.x; k.ilZ = k.z; }
+        if (k.ilT > 1) { if (Math.hypot(k.x - k.ilX, k.z - k.ilZ) < 0.15) k.hayalet = 1.4; k.ilT = 0; k.ilX = k.x; k.ilZ = k.z; }
+        if (k.hayalet > 0) k.hayalet -= dt;
+        // önünde duran kişi yana çekilip yol verir
+        DG.kisiler.forEach(o => { if (o === k || !o.g.visible || (o.yol && o.yol.length) || o.sarBas || (o.yolVerT || 0) > 0) return;
+          const ox = o.x - k.x, oz = o.z - k.z, od = Math.hypot(ox, oz); if (od > 0.95 || od < 1e-3) return;
+          if ((ox * dx + oz * dz) / (od * d) < 0.35) return;
+          const px = -dz / d, pz = dx / d, yan = (ox * px + oz * pz) >= 0 ? 1 : -1;
+          o.yol = [{ x: sinir(o.x + px * yan * 0.8, DX - OX + 0.5, DX + OX - 0.5), z: sinir(o.z + pz * yan * 0.8, DZ - OZ + 0.6, KAPI_Z - 0.6) }]; o.varincaEski = o.varinca; o.varinca = null; o.yolVerT = 3; });
+        const liste = esya.concat(DG.kisiler.filter(o => o !== k && o.g.visible).map(o => ({ x: o.x, z: o.z, r: 0.34 })), [{ x: kon.x, z: kon.z, r: 0.4 }]);
+        if (d > 0.5 && !(k.hayalet > 0)) engelleriItele(k, 0.25, false, liste);
         const hy = Math.atan2(dx, dz); let f = hy - k.yon; f = Math.atan2(Math.sin(f), Math.cos(f)); k.yon += f * Math.min(1, dt * 8); k.yur += dt * 7; } }
     else { k.yur = 0; const hedefYon = k.yonHedef != null ? k.yonHedef : ((DG.adim >= 1 || k.bak) ? Math.atan2(kon.x - k.x, kon.z - k.z) : 0); let f = hedefYon - k.yon; f = Math.atan2(Math.sin(f), Math.cos(f)); k.yon += f * Math.min(1, dt * 3); }
     const yuruyor = k.yol && k.yol.length, ad = Math.sin(k.yur) * 0.45 * (yuruyor ? 1 : 0); u.bacak[0].rotation.x = ad; u.bacak[1].rotation.x = -ad;
