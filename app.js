@@ -5125,9 +5125,9 @@ function kare(simdi) {
   const nabiz = 0.7 + 0.3 * Math.sin(simdi / 350);
   matOk.color.setRGB(0.91 * nabiz, 0.7 * nabiz, 0.37 * nabiz);
 
-  if (basladi && !ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && kon.z < KAPI_Z + 6) yaprakDok(dt, simdi / 1000);
+  if (basladi && !ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && kon.z < KAPI_Z + 6) yaprakDok(dt, simdi / 1000);
   if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && K3.acik && kon.z > ODA2_Z1 && kon.x > 2.5) { cocukFotoGuncelle(); motorGuncelle(dt); motorOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); }
-  if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && kon.x > ODA_X) { ruzgarGuluGuncelle(dt, simdi / 1000); k3Guncelle(simdi); vantilatorGuncelle(simdi / 1000); masaGuncelle(); dolapGuncelle(simdi / 1000); sahisOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); ampulGuncelle(simdi / 1000); cocukFotoGuncelle(); if (kon.x > ODA_X + 1.5) balonGuncelle(dt, simdi / 1000); }
+  if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && kon.x > ODA_X) { ruzgarGuluGuncelle(dt, simdi / 1000); k3Guncelle(simdi); vantilatorGuncelle(simdi / 1000); masaGuncelle(); dolapGuncelle(simdi / 1000); sahisOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); ampulGuncelle(simdi / 1000); cocukFotoGuncelle(); if (kon.x > ODA_X + 1.5) balonGuncelle(dt, simdi / 1000); }
 
   // mum titremesi
   const zaman = simdi / 1000;
@@ -5203,7 +5203,8 @@ function kare(simdi) {
   const bx = -Math.sin(kon.yaw) * cp, by = sp, bz = -Math.cos(kon.yaw) * cp;
   const D = kp.atv ? 3.6 : (es.kayikta ? 3.1 : (es.tramda ? 2.2 : 2.4)), hx = kon.x, hy = 0.85 + (kp.atv ? 0.75 : 0) + (es.kayikta ? -0.3 : 0) + (es.tramda ? 1.49 : 0) + (es.aktif && !es.tramda && !es.kayikta ? es.yukS : 0) + (kp.aktif ? kpYuk(kon.x, kon.z) : 0), hz = kon.z;
   let cx = hx - bx * D, cy2 = hy - by * D, cz = hz - bz * D;
-  if (yo.aktif) {
+  if (window.DG && DG.aktif) { /* doğum odası: DG.kamSinir uygular */ }
+  else if (yo.aktif) {
     cx = sinir(cx, HX - YO_YARI + 0.3, HX + YO_YARI - 0.3); cz = sinir(cz, HZ - YO_YARI + 0.3, HZ + YO_YARI - 0.3);
   } else if (es.aktif) {
     if (es.tramda) { cx = sinir(cx, SX + 10.95, SX + 12.85); cz = sinir(cz, SZ + es.tramZf + 0.8, SZ + es.tramZf + 7.6); }   // kamera tramvayın içinde kalır
