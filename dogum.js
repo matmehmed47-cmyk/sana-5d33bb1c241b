@@ -732,7 +732,7 @@ DG.guncelle = function (dt, simdi) {
       const tavan = YUK - 0.15, kalan = tavan - F.f.position.y; if (kalan < 0.5) { const o = Math.max(0, kalan / 0.5); F.govde.material.opacity = 0.92 * o; F.tepe.material.opacity = o; F.tepe.material.transparent = true; F.isik.intensity *= o; F.f.scale.setScalar(0.6 + 0.4 * o); }
       if (kalan <= 0) { DG.grup.remove(F.f); DG.fener = null; parilti(F.f.position.x, YUK - 0.3, F.f.position.z, 18, 0.2); } }
     // konuşma balonları: yaklaşınca
-    DG.kisiler.forEach(k => { if (!k.kb) return; const yak = DG.adim >= 2 && !hd.classList.contains('acik') && !(k.yol && k.yol.length) && !(DG.sarK > 0) && Math.hypot(kon.x - k.x, kon.z - k.z) < 1.9; const h = yak ? 1 : 0; k.kb.material.opacity += (h - k.kb.material.opacity) * Math.min(1, dt * 5); k.kb.visible = k.kb.material.opacity > 0.02; }); }
+    DG.kisiler.forEach(k => { if (!k.kb) return; const yak = (DG.adim === 2 || DG.adim === 99) && !hd.classList.contains('acik') && !(k.yol && k.yol.length) && !(DG.sarK > 0) && Math.hypot(kon.x - k.x, kon.z - k.z) < 1.9; const h = yak ? 1 : 0; k.kb.material.opacity += (h - k.kb.material.opacity) * Math.min(1, dt * 5); k.kb.visible = k.kb.material.opacity > 0.02; }); }
   const t = simdi / 1000;
   if (DG.msj && simdi < DG.msjBit && !hd.classList.contains('acik')) { if (yonKutu.textContent !== DG.msj) yonKutu.textContent = DG.msj; yonKutu.classList.add('acik'); }
   else if (DG.msj && simdi >= DG.msjBit) yazKapa();
