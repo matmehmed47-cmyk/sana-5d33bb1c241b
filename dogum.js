@@ -421,7 +421,7 @@ function kapiyiAc() {
   DG.adim = 1; DG.kapiAciliyor = true; gicirtiYap(); DG.isikHedef = 1; yazKapa(); kon.donuk = performance.now() + 2200;
   parilti(kon.x, 0.1, kon.z, 46, 0.45); DG.harfSol = 0;
   setTimeout(() => { try { gecisKutu.classList.add('acik'); } catch (e) {} }, 550);
-  setTimeout(() => { const gk = DG.kisiler[1]; kon.x = DX; kon.z = KAPI_Z - 1.4; kon.vx = 0; kon.vz = 0; DG.kam = null; kon.yaw = Math.atan2(-(gk.x - kon.x), -(gk.z - kon.z)); kon.pitch = -0.06; ikiliYon = kon.yaw; DG.icerde = true; ikili.visible = false; ikili.scale.set(1, 1, 1); DG.harfSol = null; DG.benAktif = true; DG.hiz = 1.6; DG.kamV = null; DG.ben.visible = true; DG.benBelir = 0; DG.bakEk = 0.42; DG.kamEk = 0.5; parilti(kon.x, 0.1, kon.z, 50, 0.4); }, 1050);
+  setTimeout(() => { const gk = DG.kisiler[1]; kon.x = DX; kon.z = KAPI_Z - 1.4; kon.vx = 0; kon.vz = 0; DG.kam = null; kon.yaw = Math.atan2(-(gk.x - kon.x), -(gk.z - kon.z)); kon.pitch = -0.06; ikiliYon = kon.yaw; DG.icerde = true; setTimeout(() => { DG.kapiKapan = true; }, 2200); ikili.visible = false; ikili.scale.set(1, 1, 1); DG.harfSol = null; DG.benAktif = true; DG.hiz = 1.6; DG.kamV = null; DG.ben.visible = true; DG.benBelir = 0; DG.bakEk = 0.42; DG.kamEk = 0.5; parilti(kon.x, 0.1, kon.z, 50, 0.4); }, 1050);
   setTimeout(() => { try { gecisKutu.classList.remove('acik'); } catch (e) {} konfetiPatlat(); iyiKiDogdun(); alkis(2.5); DG.yaziT = performance.now(); DG.alkisBit = performance.now() + 11000; }, 1250);
   setTimeout(() => yaz('Pastayı tutan Gülüm\'e yürü.', 20000), 6000);
 }
@@ -471,7 +471,7 @@ function gulumCagirir() {
   setTimeout(() => { gk.poz = null; gk.bak = false;
     const sira = DZ - 0.3; gk.yol = (gk.z > sira - 0.4 ? [{ x: Math.max(gk.x, DX + 2.45), z: Math.max(gk.z, sira + 0.6) }, { x: DX + 2.45, z: Y.z + 0.6 }] : []).concat([{ x: Y.x, z: Y.z + 0.35 }, { x: Y.x, z: Y.z - 0.1 }]);
     gk.varinca = () => { DG.yKapiAcil = true; gk.yonHedef = Math.atan2(kon.x - gk.x, kon.z - gk.z); gk.poz = 'gel';
-      setTimeout(() => { gk.poz = null; gk.yonHedef = null; gk.yol = [{ x: Y.x, z: Y.z - 1.0 }]; gk.varinca = () => { gk.g.visible = false; }; DG.adim = 21; yaz('Gülüm seni odasına çağırıyor. Kapıya yürü.', 30000); }, 1500); }; }, 1800);
+      setTimeout(() => { gk.poz = null; gk.yonHedef = null; gk.yol = [{ x: Y.x, z: Y.z - 1.0 }]; gk.varinca = () => { gk.g.visible = false; setTimeout(() => { if (Math.hypot(kon.x - Y.x, kon.z - Y.z) < 2.2) return; DG.yKapiAcil = false; setTimeout(() => { try { kapiSesi(); } catch (e) {} }, 500); }, 300); }; DG.adim = 21; yaz('Gülüm seni odasına çağırıyor. Kapıya yürü.', 30000); }, 1500); }; }, 1800);
 }
 function yatakGir() {
   DG.adim = 22; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
@@ -556,7 +556,8 @@ DG.guncelle = function (dt, simdi) {
   (DG.laleler || []).forEach(l => l.material.emissive.setRGB(0.55 * DG.isik, 0.45 * DG.isik, 0.25 * DG.isik));
   if (DG.yKapi) { DG.yKapiAci += ((DG.yKapiAcil ? 1.5 : 0) - DG.yKapiAci) * Math.min(1, dt * 3); DG.yKapi.rotation.y = -DG.yKapiAci; }
   // kapı
-  if (DG.kapiAciliyor) { DG.kapiAci = Math.min(1.75, DG.kapiAci + dt * 1.6); DG.kapi.rotation.y = DG.kapiAci; }
+  if (DG.kapiKapan) { DG.kapiAci = Math.max(0, DG.kapiAci - dt * 1.3); DG.kapi.rotation.y = DG.kapiAci; if (DG.kapiAci <= 0 && !DG.kapiKapandi) { DG.kapiKapandi = true; try { kapiSesi(); } catch (e) {} } }
+  else if (DG.kapiAciliyor) { DG.kapiAci = Math.min(1.75, DG.kapiAci + dt * 1.6); DG.kapi.rotation.y = DG.kapiAci; }
   // yazı
   if (DG.yaziT) { const s = (simdi - DG.yaziT) / 1000; DG.yazi.material.opacity = s < 1 ? s : (s < 7 ? 1 : Math.max(0, 1 - (s - 7))); }
   // mum alevi
@@ -642,7 +643,9 @@ DG.guncelle = function (dt, simdi) {
   else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
   else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
   else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
-  else if (DG.adim === 21) { if (Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z) < 1.3) yatakGir(); }
+  else if (DG.adim === 21) { const u = Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z), gkGitti = !DG.kisiler[1].g.visible;
+    if (gkGitti && u < 2.0 && !DG.yKapiAcil) { DG.yKapiAcil = true; try { gicirti(1.0); } catch (e) {} }
+    if (gkGitti && u < 1.3 && DG.yKapiAci > 1.0) yatakGir(); }
   else if (DG.adim === 24) adimDug = ['Salona dön', yatakCik];
   else if (DG.adim === 10) { if (dG < 2.6 || DG.saril) adimDug = [DG.saril ? 'Sarılıyorsunuz… ♥' : (DG.sarT >= 3.2 ? 'Sarıl ♥ (bırakınca devam)' : 'Sarılmak için basılı tut ♥'), null]; }
   else if (DG.adim === 6) { const a1 = DG.kisiler[0]; if (Math.hypot(kon.x - a1.x, kon.z - a1.z) < 2.3) adimDug = ['Hediyeni al', sweatHediyesi]; }
