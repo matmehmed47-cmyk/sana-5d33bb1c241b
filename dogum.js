@@ -490,7 +490,7 @@ function ozcekim() {   // sarılmadan sonra Gülüm telefonla ikinizi çeker
   const tel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.012), La(0x1a1a1e)); tel.position.set(0, -0.32, 0.03); tel.rotation.x = Math.PI / 2; gk.g.userData.dirsek[1].add(tel);
   setTimeout(() => { flas.style.transition = 'none'; flas.style.opacity = '0.6'; deklansor(); requestAnimationFrame(() => requestAnimationFrame(() => { flas.style.transition = 'opacity .8s'; flas.style.opacity = '0'; }));
     const p = polaroidYap(), wp = new THREE.Vector3(); tel.getWorldPosition(wp); p.position.copy(wp); p.scale.setScalar(0.3); sahne.add(p); DG.yatakObje = (DG.yatakObje || []).concat([p]);
-    DG.polUc = { m: p, t: 0, a: wp.clone(), b: new THREE.Vector3(12.55, 1.75, ODA2_Z0 + 0.04), ry: 0, oda2: true }; }, 1500);
+    DG.polUc = { m: p, t: 0, a: wp.clone(), b: new THREE.Vector3(11.55, 1.5, ODA2_Z0 + 0.04), ry: 0, oda2: true }; }, 1500);
   setTimeout(() => { gk.poz = null; tel.parent.remove(tel); DG.adim = 24; yaz('Herkes salonda bekliyor.', 20000); }, 3200);
 }
 function yatakCik() {
