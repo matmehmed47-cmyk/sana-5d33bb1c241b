@@ -329,19 +329,29 @@ function hdKur() {
   c.addEventListener('wheel', e => { HD.uz = Math.max(0.9, Math.min(4, HD.uz * (1 + e.deltaY * 0.001))); }, { passive: true });
 }
 function hdAc(baslik, nesne, dugmeler, uz) {
-  hdKur(); HD.don.clear(); HD.don.add(nesne); HD.obj = nesne; HD.rx = 0.3; HD.ry = 0.7; HD.uz = uz || 2.2; HD.oto = true;
+  hdKur(); HD.don.clear(); HD.cikti = false; HD.kutu = null; HD.kp = null; HD.don.rotation.set(0, 0, 0); HD.don.add(nesne); HD.obj = nesne; HD.rx = 0.3; HD.ry = 0.7; HD.uz = uz || 2.2; HD.oto = true;
   bul('dgHdUst').textContent = baslik; const alt = bul('dgHdAlt'); alt.innerHTML = '';
   dugmeler.forEach(d => { const b = document.createElement('button'); b.textContent = d[0]; b.onclick = d[1]; alt.appendChild(b); });
   hd.classList.add('acik'); kon.donuk = 1e15; dugmeKapa(); yazKapa();
 }
-function hdKapa() { hd.classList.remove('acik'); kon.donuk = 0; HD.acilis = -1; }
+function hdKapa() { hd.classList.remove('acik'); kon.donuk = 0; HD.acilis = -1; HD.cikti = false; if (HD.kutuDis) { HD.s.remove(HD.kutuDis); HD.kutuDis = null; } bul('dgHdIp').textContent = 'Parmağınla çevir · iki parmakla yakınlaştır'; }
 function hdCiz(dt) {
   if (!hd.classList.contains('acik')) return;
   const w = innerWidth, h = innerHeight; if (HD.r.domElement.width !== Math.floor(w * HD.r.getPixelRatio())) HD.r.setSize(w, h, false); HD.k.aspect = w / h; HD.k.updateProjectionMatrix();
   if (HD.oto) HD.ry += dt * 0.5;
   HD.don.rotation.set(HD.rx, HD.ry, 0, 'XYZ');
   if (HD.acilis >= 0 && HD.kutu) { HD.acilis += dt; const a = Math.min(1, HD.acilis / 1.2), k = HD.kutu.userData.kapak; k.position.y = 0.36 + a * 0.5; k.position.x = a * 0.55; k.rotation.z = -a * 0.6;
-    if (HD.kp) { const b = Math.max(0, Math.min(1, (HD.acilis - 0.8) / 1.2)); HD.kp.position.y = 0.05 + b * 0.55; HD.kp.scale.setScalar(0.75 + b * 0.25); } }
+    if (HD.kp && !HD.cikti) { const b = Math.max(0, Math.min(1, (HD.acilis - 0.8) / 1.2)); HD.kp.position.y = 0.05 + b * 0.6; }
+    // krampon kutudan çıkar: kutu aşağı iner ve kaybolur, krampon ortaya gelip büyür, artık yalnız o döner
+    if (HD.kp && !HD.cikti && HD.acilis > 2.2) { HD.cikti = true;
+      const wp = new THREE.Vector3(), wq = new THREE.Quaternion(); HD.kp.getWorldPosition(wp); HD.kp.getWorldQuaternion(wq);
+      HD.kutu.parent.remove(HD.kutu); HD.kutuDis = new THREE.Group(); HD.kutuDis.add(HD.kutu); HD.kutuDis.rotation.copy(HD.don.rotation); HD.s.add(HD.kutuDis);
+      HD.kutu.remove(HD.kp); HD.don.rotation.set(0, 0, 0); HD.rx = 0.2; HD.ry = 0.6; HD.don.add(HD.kp); HD.kp.position.copy(wp); HD.kp.quaternion.copy(wq); HD.kp.scale.setScalar(0.75); HD.cikT = 0; HD.oto = true;
+      HD.kpQ0 = wq.clone(); bul('dgHdIp').textContent = 'Kramponu parmağınla çevir · iki parmakla yakınlaştır'; }
+    if (HD.cikti && HD.cikT < 1) { HD.cikT = Math.min(1, HD.cikT + dt / 0.9); const e = HD.cikT * HD.cikT * (3 - 2 * HD.cikT);
+      HD.kp.position.multiplyScalar(1 - e * 0.35); if (HD.cikT >= 1) HD.kp.position.set(0, 0, 0);
+      HD.kp.quaternion.slerp(new THREE.Quaternion(), e * 0.3); HD.kp.scale.setScalar(0.75 + 0.45 * e); HD.uz += (1.9 - HD.uz) * e * 0.2;
+      HD.kutuDis.position.y = -2.2 * e; if (HD.cikT >= 1) HD.kutuDis.visible = false; } }
   HD.k.position.set(0, 0.15, HD.uz); HD.k.lookAt(0, 0.05, 0);
   HD.r.render(HD.s, HD.k);
 }
@@ -388,9 +398,10 @@ function gulumHediyeyeGit() {
 }
 function kramponHediyesi() {
   const kutuK = pumaKutu(); const kp = kramponYap(); kp.scale.setScalar(0.75); kp.position.y = 0.05; kp.rotation.y = 0;
-  const gr = new THREE.Group(); kutuK.position.set(0, -0.2, 0); kutuK.add(kp); kp.position.set(0, 0.05, 0); gr.add(kutuK); HD.kutu = kutuK; HD.kp = kp; kp.visible = false;
+  const gr = new THREE.Group(); kutuK.position.set(0, -0.2, 0); kutuK.add(kp); kp.position.set(0, 0.05, 0); gr.add(kutuK); kp.visible = false;
   const gk = DG.kisiler[1]; gk.g.remove(DG.kutu); gk.g.userData.kol.forEach(k => k.rotation.set(0, 0, 0));
   hdAc('Gülüm\'den', gr, [['Kutuyu aç', function () { kp.visible = true; HD.acilis = 0; this.remove(); fis(); }], ['Tamam', () => { hdKapa(); kramponuSergile(); }]], 2.4);
+  HD.kutu = kutuK; HD.kp = kp;
 }
 function kramponuSergile() {
   // kutu orta sehpanın yanında, krampon sehpanın üstünde
