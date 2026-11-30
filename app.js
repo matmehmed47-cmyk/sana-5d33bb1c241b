@@ -5267,7 +5267,8 @@ function kare(simdi) {
   } else {
     if (window.DG && DG.aktif) { const k = DG.kamSinir(cx, cy2, cz); cx = k[0]; cy2 = k[1]; cz = k[2]; }
     kamera.position.set(cx, cy2, cz);
-    kamera.lookAt(hx, hy + 0.15, hz);
+    kamera.lookAt(hx, hy + 0.15 + ((window.DG && DG.aktif && DG.bakEk) || 0), hz);
+    if (window.DG && DG.aktif && DG.kamOzel) DG.kamOzel(kamera);
   }
   renderer.render(sahne, kamera);
 }
