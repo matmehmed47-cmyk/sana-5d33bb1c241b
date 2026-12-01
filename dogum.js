@@ -558,6 +558,7 @@ function ac() {
 }
 DG.ac = ac;
 function kapiyiAc() {
+  sarkiBaslat();
   DG.adim = 1; DG.kapiAciliyor = true; DG.isikHedef = 1; yazKapa(); kon.donuk = performance.now() + 2200;
   parilti(kon.x, 0.1, kon.z, 46, 0.45); DG.harfSol = 0;
   setTimeout(() => { try { gecisKutu.classList.add('acik'); } catch (e) {} }, 550);
@@ -902,7 +903,12 @@ function otoBakDG(x, z) { try { otoBak(x, z); } catch (e) {} }
 // ---------- arka plan şarkısı: Rafat Hasanlı - Eriyorum ----------
 function sarkiHazirla() {   // dokunuşun içinde başlatılmalı (telefonlar sesi ancak böyle açar)
   if (DG.muzik) return; try { const m = new Audio('muzik/eriyorum.mp3'); m.loop = true; m.volume = 0; const p = m.play(); if (p && p.catch) p.catch(() => {}); DG.muzik = m; } catch (e) {} }
-document.addEventListener('visibilitychange', () => { const m = DG.muzik; if (!m) return; if (document.hidden) m.pause(); else if (DG.aktif || DG.yatak) { const p = m.play(); if (p && p.catch) p.catch(() => {}); } });
+function sarkiBaslat() {   // "Kapıyı aç" dokunuşunun içinde: telefon sesi burada kesin açar
+  try { if (!DG.muzik) { DG.muzik = new Audio('muzik/eriyorum.mp3'); DG.muzik.loop = true; }
+    const m = DG.muzik; DG.sarkiBasladi = true; m.currentTime = 0; m.volume = 0.25; const p = m.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function sarkiDevam() { const m = DG.muzik; if (!m || !DG.sarkiBasladi || document.hidden || !(DG.aktif || DG.yatak) || !m.paused) return; try { const p = m.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, sarkiDevam, true));   // durmuşsa ilk dokunuşta yeniden başlar
+document.addEventListener('visibilitychange', () => { const m = DG.muzik; if (!m) return; if (document.hidden) m.pause(); else sarkiDevam(); });
 function sarkiGuncelle(dt, simdi) {
   const m = DG.muzik; if (!m) return;
   let h = 0;
