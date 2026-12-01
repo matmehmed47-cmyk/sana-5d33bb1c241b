@@ -5151,6 +5151,8 @@ function kare(simdi) {
   if (kp.aktif && !kp.sarkiBasladi) { kp.sarkiBasladi = true; try { if (muzik5) muzik5.currentTime = 0; } catch (e) {} }
   // Eskişehir: Teoman (girişte baştan başlar)
   muzik6Hedef = es.aktif ? es.muzikHedef : 0;
+  const dgSus = !!(window.DG && DG.sarkiBasladi && (DG.aktif || DG.yatak));   // doğum odası kapısı açılınca eski şarkılar susar
+  if (dgSus) { muzik2Hedef = muzik3Hedef = muzik4Hedef = muzik5Hedef = muzik6Hedef = 0; }
   if (muzik6) { const v6 = muzik6.volume; muzik6.volume = sinir(v6 + (muzik6Hedef - v6) * Math.min(1, dt * 1.0), 0, 1); }
   if (muzik5) { const v5 = muzik5.volume; muzik5.volume = sinir(v5 + (muzik5Hedef - v5) * Math.min(1, dt * 1.0), 0, 1); }
   if (muzik4) { const v4 = muzik4.volume; muzik4.volume = sinir(v4 + (muzik4Hedef - v4) * Math.min(1, dt * (dorduncu ? 1.6 : 1.2)), 0, 1); }
@@ -5160,7 +5162,7 @@ function kare(simdi) {
   // müzik yumuşak geçiş
   if (muzik && muzikVar) {
     const v = muzik.volume;
-    muzik.volume = sinir(v + (muzikHedef - v) * Math.min(1, dt * 0.7), 0, 1);
+    muzik.volume = sinir(v + ((dgSus ? 0 : muzikHedef) - v) * Math.min(1, dt * (dgSus ? 1.5 : 0.7)), 0, 1);
   }
 
   // otomatik bakma
