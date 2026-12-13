@@ -5025,7 +5025,7 @@ function kare(simdi) {
     if (t['arrowright']) { kon.yaw -= 1.6 * dt; kon.dragX += 280 * dt; kon.bakToplam += 500 * dt; sonBakZaman = performance.now(); }
     es.girdiIleri = ileri;
     if (performance.now() < kon.donuk || surus.oturuyor || park.aktif || ey.kilit || kp.kilit || es.tramda) { ileri = 0; yan = 0; kon.vx = 0; kon.vz = 0; }  // odaya girince yazıyı okusun / koltukta otururken yürümez
-    const hiz = (window.DG && DG.aktif && DG.hiz) ? DG.hiz : (kp.atv ? 7.2 * kp.hizCarp : (ey.bisik ? 5.4 : (es.aktif ? (es.kayikta ? 2.0 : 2.6) : 2.2)));
+    const hiz = (window.BK && BK.aktif && BK.hiz) ? BK.hiz : (window.DG && DG.aktif && DG.hiz) ? DG.hiz : (kp.atv ? 7.2 * kp.hizCarp : (ey.bisik ? 5.4 : (es.aktif ? (es.kayikta ? 2.0 : 2.6) : 2.2)));
     const sy = Math.sin(kon.yaw), cy = Math.cos(kon.yaw);
     let mx = -sy * ileri + cy * yan, mz = -cy * ileri - sy * yan;
     const ml = Math.hypot(mx, mz);
@@ -5049,7 +5049,7 @@ function kare(simdi) {
     }
 
     // sınırlar
-    if (window.DG && DG.aktif) DG.sinir(); else if (yo.aktif) yoSinir(); else if (kp.aktif) kpSinir(); else if (es.aktif) esSinir(); else if (ey.aktif) eySinir();
+    if (window.BK && BK.aktif) BK.sinir(); else if (window.DG && DG.aktif) DG.sinir(); else if (yo.aktif) yoSinir(); else if (kp.aktif) kpSinir(); else if (es.aktif) esSinir(); else if (ey.aktif) eySinir();
     else if (K3.acik && kon.z > ODA2_Z1 - 0.2 && kon.x > 2.5) {
       // gül kapısının ötesi: hol ve üçüncü oda
       if (kon.z < HOL3_Z1 + 0.2) kon.x = sinir(kon.x, K3.x - 0.45, K3.x + 0.45);
@@ -5125,9 +5125,9 @@ function kare(simdi) {
   const nabiz = 0.7 + 0.3 * Math.sin(simdi / 350);
   matOk.color.setRGB(0.91 * nabiz, 0.7 * nabiz, 0.37 * nabiz);
 
-  if (basladi && !ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && kon.z < KAPI_Z + 6) yaprakDok(dt, simdi / 1000);
+  if (basladi && !ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && !(window.BK && BK.aktif) && kon.z < KAPI_Z + 6) yaprakDok(dt, simdi / 1000);
   if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && K3.acik && kon.z > ODA2_Z1 && kon.x > 2.5) { cocukFotoGuncelle(); motorGuncelle(dt); motorOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); }
-  if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && kon.x > ODA_X) { ruzgarGuluGuncelle(dt, simdi / 1000); k3Guncelle(simdi); vantilatorGuncelle(simdi / 1000); masaGuncelle(); dolapGuncelle(simdi / 1000); sahisOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); ampulGuncelle(simdi / 1000); cocukFotoGuncelle(); if (kon.x > ODA_X + 1.5) balonGuncelle(dt, simdi / 1000); }
+  if (!ey.aktif && !es.aktif && !kp.aktif && !yo.aktif && !(window.DG && DG.aktif) && !(window.BK && BK.aktif) && kon.x > ODA_X) { ruzgarGuluGuncelle(dt, simdi / 1000); k3Guncelle(simdi); vantilatorGuncelle(simdi / 1000); masaGuncelle(); dolapGuncelle(simdi / 1000); sahisOklar.forEach(o => { o.mat.opacity = 0.04 + 0.2 * Math.pow(0.5 + 0.5 * Math.sin(simdi / 420 - o.k * 0.8), 2); }); ampulGuncelle(simdi / 1000); cocukFotoGuncelle(); if (kon.x > ODA_X + 1.5) balonGuncelle(dt, simdi / 1000); }
 
   // mum titremesi
   const zaman = simdi / 1000;
@@ -5151,7 +5151,7 @@ function kare(simdi) {
   if (kp.aktif && !kp.sarkiBasladi) { kp.sarkiBasladi = true; try { if (muzik5) muzik5.currentTime = 0; } catch (e) {} }
   // Eskişehir: Teoman (girişte baştan başlar)
   muzik6Hedef = es.aktif ? es.muzikHedef : 0;
-  const dgSus = !!(window.DG && DG.sarkiBasladi && (DG.aktif || DG.yatak));   // doğum odası kapısı açılınca eski şarkılar susar
+  const dgSus = !!(window.DG && DG.sarkiBasladi && (DG.aktif || DG.yatak)) || !!(window.BK && BK.aktif);   // doğum odası kapısı açılınca eski şarkılar susar
   if (dgSus) { muzik2Hedef = muzik3Hedef = muzik4Hedef = muzik5Hedef = muzik6Hedef = 0; }
   if (muzik6) { const v6 = muzik6.volume; muzik6.volume = sinir(v6 + (muzik6Hedef - v6) * Math.min(1, dt * 1.0), 0, 1); }
   if (muzik5) { const v5 = muzik5.volume; muzik5.volume = sinir(v5 + (muzik5Hedef - v5) * Math.min(1, dt * 1.0), 0, 1); }
@@ -5198,6 +5198,7 @@ function kare(simdi) {
   kpGuncelle(dt, simdi);
   yoGuncelle(dt, simdi);
   if (window.DG && DG.guncelle) DG.guncelle(dt, simdi);
+  if (window.BK && BK.guncelle) BK.guncelle(dt, simdi);
   if (park.aktif) parkGuncelle(dt, simdi);
 
   // kamera: karakterin arkasında, bakış yönünün tersinde
@@ -5205,7 +5206,7 @@ function kare(simdi) {
   const bx = -Math.sin(kon.yaw) * cp, by = sp, bz = -Math.cos(kon.yaw) * cp;
   const D = kp.atv ? 3.6 : (es.kayikta ? 3.1 : (es.tramda ? 2.2 : 2.4)), hx = kon.x, hy = 0.85 + (kp.atv ? 0.75 : 0) + (es.kayikta ? -0.3 : 0) + (es.tramda ? 1.49 : 0) + (es.aktif && !es.tramda && !es.kayikta ? es.yukS : 0) + (kp.aktif ? kpYuk(kon.x, kon.z) : 0), hz = kon.z;
   let cx = hx - bx * D, cy2 = hy - by * D, cz = hz - bz * D;
-  if (window.DG && DG.aktif) { /* doğum odası: DG.kamSinir uygular */ }
+  if ((window.DG && DG.aktif) || (window.BK && BK.aktif)) { /* doğum / buket odası: kendi kamSinir'i uygular */ }
   else if (yo.aktif) {
     cx = sinir(cx, HX - YO_YARI + 0.3, HX + YO_YARI - 0.3); cz = sinir(cz, HZ - YO_YARI + 0.3, HZ + YO_YARI - 0.3);
   } else if (es.aktif) {
@@ -5267,10 +5268,12 @@ function kare(simdi) {
     kamera.position.copy(surus.kam);
     kamera.lookAt(surus.x + fx * 1.6, 0.45, surus.z + fz * 1.6);
   } else {
-    if (window.DG && DG.aktif) { const k = DG.kamSinir(cx, cy2, cz); cx = k[0]; cy2 = k[1]; cz = k[2]; }
+    if (window.BK && BK.aktif) { const k = BK.kamSinir(cx, cy2, cz); cx = k[0]; cy2 = k[1]; cz = k[2]; }
+    else if (window.DG && DG.aktif) { const k = DG.kamSinir(cx, cy2, cz); cx = k[0]; cy2 = k[1]; cz = k[2]; }
     kamera.position.set(cx, cy2, cz);
     kamera.lookAt(hx, hy + 0.15 + ((window.DG && DG.aktif && DG.bakEk) || 0), hz);
     if (window.DG && (DG.aktif || DG.yatak) && DG.kamOzel) DG.kamOzel(kamera);
+    if (window.BK && BK.aktif && BK.kamOzel) BK.kamOzel(kamera);
   }
   renderer.render(sahne, kamera);
 }
