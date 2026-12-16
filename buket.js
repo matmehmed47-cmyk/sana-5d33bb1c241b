@@ -422,6 +422,12 @@ function kolCoz(I, k) {   // iki kemikli IK: omuz → dirsek → bilek
   const pole = V(-k.s * 0.9, -1.0, -0.55).applyQuaternion(I.quaternion);   // dirsekler dışa, aşağı ve geriye
   let perp = pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
   if (perp.lengthSq() < 1e-6) perp = k.perp ? k.perp.clone() : V(0, -1, 0); perp.normalize();
+  // kol masanın tablasına giriyorsa dirsek, omuz-bilek ekseni etrafında dışa/yukarı döndürülür (insan dirseğini açar)
+  if (O && O.masa) { const yan = dir.clone().cross(perp).normalize().multiplyScalar(-k.s); const ac = (A, B) => { for (let q = 0; q <= 6; q++) { _mk.lerpVectors(A, B, q / 6); if (masadaMi(_mk)) return true; } return false; };
+    const Wr0 = S.clone().add(dir.clone().multiplyScalar(d));
+    for (let fi = 0; fi <= 16; fi++) { const f = Math.ceil(fi / 2) * 0.14 * (fi % 2 ? 1 : -1), pp = perp.clone().multiplyScalar(Math.cos(f)).add(yan.clone().multiplyScalar(Math.sin(f))), E0 = S.clone().add(dir.clone().multiplyScalar(a)).add(pp.clone().multiplyScalar(h));
+      if (E0.y > S.y - 0.02) continue;   // dirsek omuzdan yukarı çıkmasın
+      if (!ac(S, E0) && !ac(E0, Wr0)) { perp = pp; break; } } }
   if (k.perp) {   // dirsek yönü ani sıçramasın
     k.perp.lerp(perp, 0.18); k.perp.sub(dir.clone().multiplyScalar(k.perp.dot(dir)));
     if (k.perp.lengthSq() < 1e-6) k.perp.copy(perp); k.perp.normalize(); perp = k.perp.clone();
@@ -435,6 +441,15 @@ function kolCoz(I, k) {   // iki kemikli IK: omuz → dirsek → bilek
   // bilek sınırı: el ön koldan fazla bükülmez
   const D = Wr.clone().sub(E).normalize(), Yh = V(0, 1, 0).applyQuaternion(k.el.quaternion), ac = Math.acos(Math.max(-1, Math.min(1, Yh.dot(D))));
   if (ac > BILEK_MAX) { const ax = Yh.clone().cross(D); if (ax.lengthSq() > 1e-8) { ax.normalize(); k.el.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ac - BILEK_MAX)); } }
+}
+const _mk = new THREE.Vector3();
+function masadaMi(P) {   // nokta masa tablasının içinde mi (kol kalınlığı payıyla)
+  return P.x > RX + O.masa.x - 0.66 && P.x < RX + O.masa.x + 0.66 && P.z > RZ + DUVAR_Z && P.z < RZ + O.masa.z + 0.37 && P.y < MASA_Y + 0.04 && P.y > MASA_Y - 0.09; }
+function masaKoru(k) {   // elin hiçbir parçası masanın içine girmez: en alçak nokta masanın üstündeyse el yukarı itilir
+  if (!O || !O.masa) return; const x0 = RX + O.masa.x - 0.62, x1 = RX + O.masa.x + 0.62, z0 = RZ + DUVAR_Z, z1 = RZ + O.masa.z + 0.34;
+  k.el.updateMatrixWorld(true); let enAlt = 1e9;
+  k.el.traverse(m => { if (!m.isMesh) return; m.getWorldPosition(_mk); if (_mk.x > x0 && _mk.x < x1 && _mk.z > z0 && _mk.z < z1) { const r = m.geometry.boundingSphere ? 0 : 0; enAlt = Math.min(enAlt, _mk.y - 0.009); } });
+  const fark = MASA_Y + 0.003 - enAlt; if (fark > 0) { k.el.position.y += fark; k.el.updateMatrixWorld(true); }
 }
 function yonQ(F, N) {   // parmak yönü F, avuç normali N → dörtlü
   const Y = F.clone().normalize(), Z = N.clone().sub(Y.clone().multiplyScalar(N.dot(Y))).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
@@ -513,7 +528,7 @@ function kur() {
   // oda: oyundaki 2. odanın (İrem'in odası) birebir kopyası; İrem kendi masasında, kendi sandalyesinde
   const MX = -0.1, MZ = OZ0 + 0.38;   // masa merkezi (oda içi)
   O.masa = { x: MX, z: MZ };
-  const SX = -0.12, SZ = MZ + 0.62; O.sand = { x: SX, z: SZ };
+  const SX = -0.12, SZ = MZ + 0.68; O.sand = { x: SX, z: SZ };
   odaKopyala(MX, MZ, SX, SZ);
   const odaI = new THREE.PointLight(0xffb070, 0.3, 5, 2); odaI.position.set(RX + 0.6, 2.2, RZ + 0.6); g.add(odaI);
   // masa lambası: sıcak ışık, gölgeli
@@ -577,6 +592,7 @@ function kur() {
   O.ornek = new THREE.Mesh(new THREE.BufferGeometry(), telMat(RENK.p)); O.ornek.castShadow = true; O.ornek.visible = false; O.ornek.frustumCulled = false; g.add(O.ornek);
   O.ornekBag = new THREE.Mesh(new THREE.BufferGeometry(), telMat(RENK.p)); O.ornekBag.castShadow = true; O.ornekBag.visible = false; O.ornekBag.frustumCulled = false; g.add(O.ornekBag);
   for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(telGeo([V(0, -0.025, 0), V(0.0004, 0, 0.0003), V(0, 0.025, 0)], TEL_R, 12), telMat(RENK.p)); m.castShadow = true; m.visible = false; g.add(m); O.parca.push(m); }
+  O.kesTel = new THREE.Mesh(telGeo([V(0, 0, 0), V(0.5, 0.0015, 0), V(1, 0, 0)], TEL_R, 40), telMat(RENK.p)); O.kesTel.visible = false; O.kesTel.castShadow = true; O.kesTel.frustumCulled = false; g.add(O.kesTel);
   O.uzunTel = new THREE.Mesh(telGeo([V(-0.15, 0, 0), V(0, 0.001, 0), V(0.15, 0, 0)], TEL_R, 30), telMat(RENK.p)); O.uzunTel.visible = false; O.uzunTel.castShadow = true; g.add(O.uzunTel);
   // yeşil yapraklar (3'lü) gösterimi
   O.ucluYaprak = new THREE.Group(); O.ucluYaprak.visible = false; g.add(O.ucluYaprak);
@@ -644,32 +660,50 @@ function adimlar() {
     () => { yaz(YAZI.kapi, 30000); });
   P(7.5, () => { kamHedef('genis'); dinlenme(); }, () => { ezgiBasla(); yaz(YAZI.giris1, 2200); setTimeout(() => yaz(YAZI.giris2, 3000), 2600); });
   P(4, () => { kamHedef('genis'); dinlenme(); }, () => { yaz(YAZI.giris3, 3200); hizBtn.classList.add('acik'); });
-  // 1) pembe teli demetten al, masaya ser
-  P(3, (p) => { kamHedef('yakin'); const d = O.demet.p.position, K = kesYer();
-    elHedef(KL(), p < 0.5 ? d.clone().add(V(0.02, 0.03, 0)) : K.clone().add(V(-0.12, 0.05, 0)), V(0.4, 0.2, -1), V(0, -1, 0), 0.45, 0.8);   // sol el demetten teli çeker
-    elHedef(KR(), p < 0.5 ? K.clone().add(V(0.14, 0.06, 0.04)) : K.clone().add(V(0.13, 0.05, 0)), V(-0.5, 0.2, -1), V(-0.3, -1, 0), 0.4, p < 0.5 ? 0 : 0.8);
-    if (p > 0.5) { if (!O.uzunTel.visible) { O.uzunTel.visible = true; hisirti(); } O.uzunTel.position.copy(K); O.uzunTel.position.y += 0.04 * (1 - yumusak((p - 0.5) * 2)); } },
-    () => yaz(YAZI.pembe, 3000));
-  // 2) kes: 6 parça
-  P(6, (p) => { kamHedef('yakin'); const K = kesYer(); O.uzunTel.visible = false;
-    for (let i = 0; i < 6; i++) { const m = O.parca[i], acil = Math.max(0, Math.min(1, p * 5.6 - i)); m.visible = true; m.rotation.set(0, 0, Math.PI / 2);
-      m.position.set(K.x + (i - 2.5) * 0.05 + (i - 2.5) * 0.012 * yumusak(acil), K.y, K.z); }
-    const c = Math.min(4, Math.floor(p * 5)), f = (p * 5) % 1;
-    makasEl(KR(), V(K.x + (c - 2) * 0.05, K.y + 0.03, K.z), f);
-    elHedef(KL(), K.clone().add(V(-0.17, 0.02, 0.01)), V(1, 0.1, -0.3), V(0, -1, 0), 0.35, 0.4);
-    if (c !== O.sonKes && f > 0.4) { O.sonKes = c; makas(); } },
+  // 1) sol el pembe teli demetten çekip göğüs hizasına kaldırır; sağ el keskiyi alır (videodaki gibi: iş havada yapılır)
+  P(3.4, (p) => { kamHedef('yakin'); const d = O.demet.p.position, G0 = tutYer(), e = yumusak((p - 0.35) / 0.65);
+    if (p < 0.35) elHedef(KL(), d.clone().add(V(0.05, 0.012, 0.01)), V(0.6, -0.35, -0.7), V(0.1, -0.9, 0.3), 0.4, Math.min(1, p / 0.3));
+    else teliTut(KL(), d.clone().add(V(0.05, 0.012, 0.01)).lerp(G0, e));
+    O.kesTel.visible = p > 0.3; if (O.kesTel.visible) { const c = cimdikNokta(KL()); O.kesTel.position.copy(c).add(V(-0.265, 0, 0)); O.kesTel.scale.x = 0.35; O.kesTel.rotation.set(0, 0.35 * (1 - e), -0.12 * (1 - e)); }
+    if (p > 0.3 && !O.telSes) { O.telSes = true; hisirti(); }
+    const M0 = O.makasYer.p; if (p < 0.55) elHedef(KR(), M0.clone().add(V(0.0, 0.03, 0.03)), V(-0.3, -0.5, -0.8), V(-0.6, -0.6, 0.4), 0.4, 0.2);
+    else keskiEl(KR(), kesNokta().add(V(0.04, -0.06, 0.04).multiplyScalar(1 - yumusak((p - 0.55) / 0.45))), 0); },
+    () => { O.telSes = false; yaz(YAZI.pembe, 3000); });
+  // 2) kes (Gemini kare analizi): keski yerinde durur, sadece parmaklar sıkar; sol el teli parmaklarının arasından 5 cm ileri iter; parça zıplamadan masaya düşer
+  P(7, (p) => { kamHedef('yakin'); const T = tutYer(), k = p * 5, i = Math.min(4, Math.floor(k)), u = k - i;
+    const it = i < 4 ? yumusak((u - 0.62) / 0.38) : 0;   // teli ileri itme
+    teliTut(KL(), T.clone().add(V(0.004 * Math.sin(it * Math.PI), 0, 0)));
+    const C = kesNokta(), kes = u > 0.55 ? i + 1 : i, boy = 0.35 - 0.05 * kes, E = C.x + (u < 0.55 ? 0.05 : 0.05 * it);
+    O.kesTel.visible = true; O.kesTel.position.set(E - boy, C.y, C.z); O.kesTel.rotation.set(0, 0, 0); O.kesTel.scale.x = boy;
+    const f = u < 0.45 ? 0.55 * yumusak(u / 0.45) : (u < 0.56 ? 0.55 * (1 - (u - 0.45) / 0.11) : 0.12 * yumusak((u - 0.6) / 0.4));
+    keskiEl(KR(), C.clone().add(V(0, 0.002 * Math.sin(u * 6), 0)), f);
+    if (u > 0.54 && O.sonKes !== i) { O.sonKes = i; makas(); }
+    for (let j = 0; j < 5; j++) { const m = O.parca[j]; if (j > i || (j === i && u < 0.56)) { m.visible = false; continue; }
+      m.visible = true; const t = j < i ? 1 : Math.min(1, (u - 0.56) / 0.3), A = C.clone().add(V(0.025, 0, 0)), B = parcaYer(j), e = t * t;
+      m.position.set(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * e, A.z + (B.z - A.z) * t); m.rotation.set(0, B.ry * t, Math.PI / 2 + 0.15 * Math.sin(t * Math.PI)); } },
     () => { O.sonKes = -1; yaz(YAZI.kes, 3500); });
-  // 3) 5 parça sol ele dizilir, 6. parça bağlayıcı olur
-  P(3.2, (p) => { kamHedef('yakin'); makasBirak(); const N = isNok(), K = kesYer();
-    solTut(N, 0.55); elHedef(KR(), N.clone().add(V(0.09, -0.02, 0.02)), V(-0.6, 0.3, -0.5), V(-0.6, -0.6, 0.2), 0.4, 0.6);
-    for (let i = 0; i < 6; i++) { const m = O.parca[i], a = yumusak(Math.min(1, Math.max(0, p * 1.5 - i * 0.1)));
-      const b0 = V(K.x + (i - 2.5) * 0.062, K.y, K.z), h = i < 5 ? N.clone().add(V((i - 2) * 0.0068, 0.025, 0)) : N.clone().add(V(0.07, 0, 0.01));
-      m.position.lerpVectors(b0, h, a); m.position.y += Math.sin(a * Math.PI) * 0.05; m.rotation.set(0, 0, (1 - a) * Math.PI / 2 + (i === 5 ? a * 0.6 : 0)); } },
-    () => { yaz(YAZI.bagla, 3600); hisirti(); });
+  // keskiyi masaya bırakır
+  P(1.3, (p) => { kamHedef('yakin'); teliTut(KL(), tutYer()); const C = kesNokta(); O.kesTel.position.set(C.x - 0.1, C.y, C.z); O.kesTel.scale.x = 0.1;
+    const e = yumusak(p), M0 = O.makasYer.p.clone().add(V(0.0, 0.03, 0.03));
+    if (p < 0.8) { const Pm = C.clone().lerp(M0, e); Pm.y += Math.sin(e * Math.PI) * 0.04; keskiEl(KR(), Pm, 0); } else { makasBirak(); elHedef(KR(), M0.clone().add(V(0.03, 0.05, 0.03)), V(-0.3, -0.3, -0.9), V(-0.4, -0.8, 0.3), 0.35, 0.2); } });
+  // 3) sağ el parçaları masadan tek tek alıp sol elin parmaklarına dik dizer; elde kalan tel yatay kalır (artı biçimi)
+  P(6, (p) => { kamHedef('yakin'); makasBirak(); const N = isNok(); solTut(N, 0.55);
+    const c = cimdikNokta(KL()); O.kesTel.position.copy(c).add(V(-0.05, -0.004, 0.004)); O.kesTel.scale.x = 0.1; O.kesTel.rotation.set(0, 0.1, 0);
+    const k = p * 5, i = Math.min(4, Math.floor(k)), u = k - i;
+    for (let j = 0; j < 5; j++) { const m = O.parca[j], yer = N.clone().add(V((j - 2) * 0.0068 - 0.004, 0.022, 0.004)); m.visible = true;
+      if (j < i || (j === i && u >= 0.9)) { m.position.copy(yer); m.rotation.set(0, 0, 0); }
+      else if (j > i) { const Y = parcaYer(j); m.position.copy(Y); m.rotation.set(0, Y.ry, Math.PI / 2); } }
+    const m = O.parca[i], S = parcaYer(i), yer = N.clone().add(V((i - 2) * 0.0068 - 0.004, 0.022, 0.004));
+    if (u < 0.4) elHedef(KR(), S.clone().add(V(0.004, 0.006, 0.004)).lerp(S.clone().add(V(0.03, 0.06, 0.05)), 1 - yumusak(u / 0.4)), V(-0.25, -0.75, -0.6), V(-0.1, -0.6, 0.8), 0.3, yumusak(u / 0.4) * 0.7);
+    else if (u < 0.9) { const e = yumusak((u - 0.4) / 0.5), P0 = S.clone().add(V(0.004, 0.006, 0.004)), P1 = yer.clone().add(V(0.006, 0.028, 0.012)), Pm = P0.clone().lerp(P1, e); Pm.y += Math.sin(e * Math.PI) * 0.04;
+      elHedef(KR(), Pm, V(-0.25, -0.75 + 1.2 * e, -0.6 + 0.1 * e), V(-0.1, -0.6 + 0.4 * e, 0.8), 0.3, 0.9);
+      const cp = cimdikNokta(KR()); m.position.copy(cp).add(V(0, -0.022 * e, 0)); m.rotation.set(0, 0, (1 - e) * Math.PI / 2); }
+    else elHedef(KR(), yer.clone().add(V(0.04, 0.03, 0.03)), V(-0.4, 0.4, -0.8), V(-0.5, -0.6, 0.3), 0.35, 0.2); },
+    () => { yaz(YAZI.bagla, 3600); });
   // 4) bağlama: sağ el tabanın etrafında döner, bağlayıcı sarmal belirir
   P(4, (p) => { kamHedef('yakin'); const N = isNok(); solTut(N, 0.55);
     sarEl(KR(), N, p * Math.PI * 6, 0.012 + p * 0.006);
-    for (let i = 0; i < 5; i++) O.parca[i].visible = false; O.parca[5].visible = p < 0.08;
+    for (let i = 0; i < 5; i++) O.parca[i].visible = false; O.parca[5].visible = false; O.kesTel.visible = p < 0.08;
     ornekCiz(0, 0, 0, 0, p, N); });
   // 5) bastır (çanak)
   P(2.8, (p) => { kamHedef('yakin'); const N = isNok(), e = yumusak(p); solTut(N, 0.55 + 0.2 * e);
@@ -755,6 +789,13 @@ function adimlar() {
   return A;
 }
 // --- adım yardımcıları ---
+const tutYer = () => W(O.masa.x - 0.13, MASA_Y + 0.2, O.masa.z + 0.25);   // sol elin teli havada tuttuğu yer (göğüs hizasının altı)
+function teliTut(k, P) { elHedef(k, P, V(0.78, 0.05, -0.62), V(0.15, -0.95, 0.25), 0.45, 0.95); }   // başparmak-işaret çimdiği, tel parmak uçlarından sağa uzanır
+function kesNokta() { return tutYer().add(V(0.035, 0, 0)); }   // kesim yeri: sol el çimdiğinin 3.5 cm sağı (iki el arası 4–7 cm)
+function parcaYer(i) { const C = kesNokta(), v = V(C.x + 0.03 + [0, 0.012, -0.01, 0.02, 0.006][i], MASA_Y + TEL_R * (1 + 1.6 * (i % 2)), C.z + [0.0, 0.014, -0.012, 0.022, -0.02][i]); v.ry = [0.1, -0.25, 0.3, -0.1, 0.45][i]; return v; }   // masaya düştüğü yer (üst üste yığılır)
+function keskiEl(k, kes, f) {   // keski sağdan, tele ~60° açıyla; tam avuç tutuşu; ağzın iki çenesi telin üstünde ve altında
+  const F = V(-0.5, 0.3, -0.81).normalize(); elHedef(k, kes.clone().sub(F.clone().multiplyScalar(0.028)), F, V(-0.81, -0.25, 0.5), 0.68, 0.5);
+  O.makas.userData.elde = k; O.makas.userData.acik = f; }
 function iremYer() { return O.irem.position; }
 function yakinMi(r) { const I = iremYer(); return Math.hypot(kon.x - I.x, kon.z - I.z) < r; }
 function donusHedef() {   // İrem sandalyede sana doğru ne kadar dönebilir (oturduğu için en çok ~85°)
@@ -825,7 +866,7 @@ function toplaGuncelle(p) {   // güller kavanozdan buket grubuna tek tek uçar
   O.siralama.forEach((s, i) => { const G = s.g, a = yumusak(Math.max(0, Math.min(1, p * 10.5 - i * 1.05))); if (!s.topBas) s.topBas = G.position.clone();
     const d = buketDuzen(i); G.position.lerpVectors(s.topBas, B.clone().add(d), a); G.position.y += Math.sin(a * Math.PI) * 0.06;
     if (a > 0) { const r = Math.hypot(d.x, d.z) || 1; G.rotation.set(d.z / r * 0.32 * a * (i ? 1 : 0), G.rotation.y, -d.x / r * 0.32 * a * (i ? 1 : 0)); G.userData.sap.scale.y = 1 + 0.25 * a; } });
-  elHedef(K[1], B.clone().add(V(0, -0.2, 0.02)), V(-0.2, 1, -0.2), V(-1, 0, 0.3), 0.8, 0.5);   // sağ el demeti alttan toplar
+  elHedef(K[1], B.clone().add(V(0.005, -0.115, 0.035)), V(-0.35, 0.9, -0.25), V(-1, 0, 0.3), 0.8, 0.5);   // sağ el demeti alttan toplar
   const j = Math.min(8, Math.floor(p * 10)), Gj = O.siralama[j].g; Gj.updateMatrixWorld(true); elHedef(K[0], Gj.localToWorld(V(0, -0.08, 0)), V(0.6, 0.05, -0.8), V(1, 0, 0.3), 0.7, 0.65);   // sol el kavanozdan alır
 }
 function buketiTasi(e) {   // e: 0 masada, 1 sana uzatılmış, 2 eline geçti
@@ -982,7 +1023,8 @@ BK.guncelle = function (dt, simdi) {
   // eller: hedefe yumuşak yaklaşım + kollar (IK)
   const ke = 1 - Math.exp(-dt * 7 * Math.min(2, BK.hizCarp));
   U.kol.forEach((k, j) => { const tit = V(0.0012 * Math.sin(t * 2.3 + j), 0.001 * Math.sin(t * 1.7 + j * 2), 0.001 * Math.sin(t * 2.9 + j));
-    k.el.position.lerp(k.hP.clone().add(tit), ke); k.el.quaternion.slerp(k.hQ, ke); k.kiv += (k.hKiv - k.kiv) * ke; k.cim += (k.hCim - k.cim) * ke; elPoz(k.el, k.kiv, k.cim); kolCoz(I, k); });
+    k.el.position.lerp(k.hP.clone().add(tit), ke); k.el.quaternion.slerp(k.hQ, ke); k.kiv += (k.hKiv - k.kiv) * ke; k.cim += (k.hCim - k.cim) * ke; elPoz(k.el, k.kiv, k.cim);
+    masaKoru(k); kolCoz(I, k); });
   // makas elde mi?
   const M = O.makas;
   if (M.userData.elde) { const k = M.userData.elde; M.position.copy(cimdikNokta(k)).add(V(0, 0.012, 0)); M.quaternion.copy(k.el.quaternion); }
