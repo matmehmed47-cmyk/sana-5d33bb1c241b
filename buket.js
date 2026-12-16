@@ -826,8 +826,10 @@ function toplaGuncelle(p) {   // güller kavanozdan buket grubuna tek tek uçar
   const j = Math.min(8, Math.floor(p * 10)), Gj = O.siralama[j].g; Gj.updateMatrixWorld(true); elHedef(K[0], Gj.localToWorld(V(0, -0.08, 0)), V(0.6, 0.05, -0.8), V(1, 0, 0.3), 0.7, 0.65);   // sol el kavanozdan alır
 }
 function buketiTasi(e) {   // e: 0 masada, 1 sana uzatılmış, 2 eline geçti
-  const B0 = buketYeri(), gog = V(kon.x, 1.05, kon.z), uz = B0.clone().lerp(gog, 0.4).add(V(0, -0.06, 0));
-  const yy = (typeof ikiliYon !== 'undefined' ? ikiliYon : kon.yaw) + Math.PI, al = V(kon.x + Math.sin(yy) * 0.36, 1.14, kon.z + Math.cos(yy) * 0.36);   // kuklanın elleri
+  const B0 = buketYeri(); let uz, al;
+  if (O.yakin && O.kamPoz) { const cam = O.kamPoz; uz = B0.clone().lerp(cam, 0.38).add(V(0, -0.1, 0)); al = B0.clone().lerp(cam, 0.82).add(V(0, -0.14, 0)); }   // gözünün önüne
+  else { const gog = V(kon.x, 1.05, kon.z); uz = B0.clone().lerp(gog, 0.4).add(V(0, -0.06, 0));
+    const yy = (typeof ikiliYon !== 'undefined' ? ikiliYon : kon.yaw) + Math.PI; al = V(kon.x + Math.sin(yy) * 0.36, 1.14, kon.z + Math.cos(yy) * 0.36); }   // kuklanın elleri
   const P = e <= 1 ? B0.clone().lerp(uz, yumusak(e)) : uz.clone().lerp(al, yumusak(e - 1));
   const d = P.clone().sub(O.buket.position);
   O.buket.position.add(d); O.siralama.forEach(s => s.g.position.add(d));
@@ -866,7 +868,7 @@ function kamHedef(ad) { BK.kamAd = ad; }
 let kamP = null, kamB = null, kamF = 50;
 BK.kamOzel = function (kam) {
   if (!O) return;
-  if (!O.sinema) {   // serbest: kuklanın omzunun üstünden, nereye bakarsan
+  if (!O.sinema && !O.yakin) {   // serbest: kuklanın omzunun üstünden, nereye bakarsan
     const sy = Math.sin(kon.yaw), cy = Math.cos(kon.yaw), fx = -sy, fz = -cy, rx = cy, rz = -sy;
     let hx = kon.x - fx * 1.9 + rx * 0.3, hz = kon.z - fz * 1.9 + rz * 0.3;
     const p = BO(kon.x, kon.z), q = BO(hx, hz);
@@ -985,9 +987,17 @@ BK.guncelle = function (dt, simdi) {
   M.userData.agiz.forEach(a => { a.rotation.z = -a.userData.s * (0.15 + (M.userData.acik || 0)); });
   // kapı
   if (O.kanat) { O.kapiAci += ((O.kapiAcik ? 1 : 0) - O.kapiAci) * Math.min(1, dt * 1.6); O.kanat.forEach(h => { h.rotation.y = -h.userData.s * 1.45 * yumusak(O.kapiAci); }); }
+  // yanına gelince: yanına oturursun, kamera senin gözünden (yakın çekim); uzaklaşınca kukla geri gelir
+  if (ai > 0) { const I = O.irem.position, d = Math.hypot(kon.x - I.x, kon.z - I.z), T = kon.tus || {}, J = Math.hypot(kon.joyX || 0, kon.joyY || 0) > 0.2 || T['w'] || T['s'] || T['a'] || T['d'] || T['arrowup'] || T['arrowdown'];
+    if (O.kilit && d > 1.75) O.kilit = false;
+    if (!O.yakin && !O.kilit && d < 1.35 && !J) { O.yakin = true; O.otur = true; kamP = kamera.position.clone(); const fw = new THREE.Vector3(); kamera.getWorldDirection(fw); kamB = kamP.clone().add(fw.multiplyScalar(1.4)); kamF = kamera.fov; O.bak.yaw0 = kon.yaw; O.bak.pitch0 = kon.pitch; O.bak.yawOf = O.bak.pitOf = 0; }
+    else if (O.yakin && d > 1.75) { O.yakin = false; O.otur = false; O.kamV = kamera.position.clone(); }
+    if (O.yakin && J) { O.yakin = false; O.otur = false; O.kilit = true; O.kamV = kamera.position.clone(); }   // yürümeye başlayınca kukla geri gelir
+    if (O.yakin && O.otur) { const S = W(0.62, 0, -0.78), k = Math.min(1, dt * 2.5); kon.x += (S.x - kon.x) * k; kon.z += (S.z - kon.z) * k; kon.vx = kon.vz = 0; } }
+  if (O.ben) O.ben.visible = !O.yakin;
   // ben (kukla): yürürken bacaklar, kollar; buketi alınca kucaklar
   if (O.ben) { const b = O.ben, u = b.userData, hz0 = Math.hypot(kon.vx, kon.vz);
-    if (hz0 > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !O.sinema) { let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
+    if (hz0 > 0.35 && performance.now() - (typeof sonBakZaman !== 'undefined' ? sonBakZaman : 0) > 1000 && !O.sinema && !O.yakin) { let f = ikiliYon - kon.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (Math.abs(f) < 2.4) kon.yaw += f * Math.min(1, dt * 1.4); }
     b.position.set(kon.x, 0, kon.z); b.rotation.y = ikiliYon + Math.PI;
     O.benYur += dt * Math.min(hz0, 2.6) * 3.4; const ad = Math.sin(O.benYur) * 0.5 * Math.min(1, hz0 / 1.6); u.bacak[0].rotation.x = ad; u.bacak[1].rotation.x = -ad;
     const hk = Math.min(1, dt * 7);
