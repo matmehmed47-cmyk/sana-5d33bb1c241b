@@ -987,6 +987,7 @@ BK.kamOzel = function (kam) {
 BK.kamSinir = function (cx, cy, cz) { return [cx, cy, cz]; };
 BK.sinir = function () {   // holde ve odada yürü; eşyalar, balonlar ve İrem engel
   if (!O || O.cx === undefined) return; const p = BO(kon.x, kon.z);
+  if (!O.kapiAcik) p.x = Math.max(p.x, HOL_SON + 0.3);   // giriş kapısı arkanda kapalı
   if (p.x < HOL_SON + 0.25) { p.z = sinir(p.z, HOL_Z - 0.45, HOL_Z + 0.45); p.x = Math.max(p.x, ODA_X + 0.6); if (!O.kapiAcik || O.kapiAci < 0.8) p.x = Math.min(p.x, HOL_SON - 0.3); }
   else { p.z = sinir(p.z, ODA2_Z0 + 0.4, ODA2_Z1 - 0.4); p.x = Math.min(p.x, ODA2_X1 - 0.4); if (p.x < HOL_SON + 0.4 && Math.abs(p.z - HOL_Z) > 0.45) p.x = HOL_SON + 0.4; }
   if (!O.engel) { O.engel = []; try { ENGELLER2.forEach(e => O.engel.push(e)); } catch (e) {} try { balonlar.forEach(b => O.engel.push({ x: b.x, z: b.z, r: 0.3 })); } catch (e) {}
@@ -1078,14 +1079,14 @@ function ac() {
   O.g.visible = true; O.dolgu.visible = true; if (O.kopyaC) O.kopyaC.visible = true; O.irem.userData.kol.forEach(k => { [k.ust, k.on, k.dirsek, k.kol2, k.el].forEach(m => { m.visible = true; }); });
   try { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } catch (e) {}
   sahne.fog = null; sahne.background = new THREE.Color(0x0d0a0c); kamera.near = 0.02; kamera.far = 30; kamera.updateProjectionMatrix();
-  { const w = OB(ODA_X + 1.0, HOL_Z); kon.x = w.x; kon.z = w.z; } kon.vx = kon.vz = 0; kon.oto = null; kon.donuk = 0; kon.yaw = Math.PI; kon.pitch = -0.1;
+  { const w = OB(HOL_SON + 0.9, HOL_Z); kon.x = w.x; kon.z = w.z; }   // tek kapı: doğrudan odanın içinden başlarsın (kapı arkanda kapalı) kon.vx = kon.vz = 0; kon.oto = null; kon.donuk = 0; kon.yaw = Math.PI; kon.pitch = -0.1;
   try { ikiliYon = kon.yaw; } catch (e) {} O.bak.yaw0 = kon.yaw; O.bak.pitch0 = kon.pitch; BK.hiz = 1.6; O.kamV = null;
   if (O.ben) O.ben.visible = true; kamBtn.classList.add('acik');
   try { ikili.visible = false; } catch (e) {}
   ['ipucu', 'yukariBtn'].forEach(id => { const e = bul(id); if (e) e.style.display = 'none'; });
   dinlenme(); O.irem.updateMatrixWorld(true); O.irem.userData.kol.forEach(k => { k.el.position.copy(k.hP); k.el.quaternion.copy(k.hQ); k.kiv = k.hKiv; k.cim = k.hCim; });
   perde.classList.add('acik'); setTimeout(() => perde.classList.remove('acik'), 250);
-  ADIM[0].bas();
+  O.kapiAcik = false; O.kapiAci = 0; ai = 1; ADIM[1].bas();
 }
 BK.ac = ac;
 BK.bitti = function () {   // normal oyun: buket bitti → son oda (Henüz yazılmamış sayfalar)

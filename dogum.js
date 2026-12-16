@@ -336,7 +336,7 @@ function kur() {
     kutu(ck, 0.12, 0.035, 0.05, Ph(0xd6b160, 90), 0.82, 1.0, 0.06);
     const isikK = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.1), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false })); isikK.position.set(ex - 0.03, 1.05, ez); isikK.rotation.y = -Math.PI / 2; g.add(isikK);
     const altin = Ph(0xd6b160, 90); [-0.53, 0.53].forEach(dz => kutu(g, 0.14, 2.2, 0.08, altin, ex - 0.07, 1.1, ez + dz)); kutu(g, 0.14, 0.08, 1.14, altin, ex - 0.07, 2.22, ez);
-    const c = tuval(1024, 220), x = c.getContext('2d'); const ciz = () => { x.clearRect(0, 0, 1024, 220); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '96px "Great Vibes", cursive'; x.shadowColor = 'rgba(255,210,120,.8)'; x.shadowBlur = 18; x.fillStyle = '#e8c070'; x.fillText('Henüz yazılmamış sayfalar', 512, 110); };
+    const c = tuval(1024, 220), x = c.getContext('2d'); const ciz = () => { x.clearRect(0, 0, 1024, 220); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '96px "Great Vibes", cursive'; x.shadowColor = 'rgba(255,210,120,.8)'; x.shadowBlur = 18; x.fillStyle = '#e8c070'; x.fillText((window.BK && BK.acik) ? '1 Aralık ♥' : 'Henüz yazılmamış sayfalar', 512, 110); };
     ciz(); const lt = new THREE.CanvasTexture(c); if (document.fonts && document.fonts.load) document.fonts.load('96px "Great Vibes"').then(() => { ciz(); lt.needsUpdate = true; }).catch(() => {});
     const lv = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.34), new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthWrite: false, opacity: 0.25 })); lv.position.set(ex - 0.08, 2.48, ez); lv.rotation.y = -Math.PI / 2; g.add(lv); DG.cLevha = lv;
     DG.cParla = new THREE.PointLight(0xffc880, 0, 3.5, 2); DG.cParla.position.set(ex - 0.6, 1.6, ez); g.add(DG.cParla); }
@@ -680,8 +680,12 @@ function sonOdayaGec() {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false })); sp.scale.set(2.6, 0.41, 1); sp.position.set(x, y - 0.55, z); yo.grup.add(sp); }
       DG.sonMsj = DG.dilek ? 'Dileğin burada, tavanda yeni bir yıldız oldu. ✨' : 'Fenerin burada, tavanda yeni bir yıldız oldu. ✨'; DG.sonMsjBit = performance.now() + 7000; } catch (e) {} }, 9600); }, 650);
 }
+// 1 Aralık (buket odası) kapısının sorusu. TASLAK: Mehmetnur değiştirebilir.
+const SORU_BK = { metin: "1 Aralık'ta bana kendi ellerinle ne yapıp verdin?", secenekler: ['Bir kolye', 'Şönil tel buket', 'Bir mektup'], dogru: 'Şönil tel buket',
+  yanlis: { 'Bir kolye': 'Takı değildi, kendi ellerinle yapmıştın 🙈', 'Bir mektup': 'Kâğıt vardı ama içinde başka bir şey vardı 😄' },
+  ipucu: 'İpucu: Dokuz gülden oluşuyordu. 🌹', dogruMesaj: 'Bildin! Kapı açılıyor… ♥' };
 function buketeGec() {   // 18 Kasım → 1 Aralık (buket odası); buket bitince BK.bitti → sonOdayaGec
-  DG.adim = 9; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
+  DG.adim = 9; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); soru5.classList.remove('acik'); } catch (e) {}
   setTimeout(() => {
     DG.aktif = false; DG.yatak = false; DG.benAktif = false; DG.gecti = true; DG.grup.visible = false; DG.hemi.visible = false; DG.gun.visible = false; DG.ben.visible = false;
     DG.bakEk = 0; DG.kamEk = 0; DG.sonMsj = null; yonKutu.classList.remove('acik');
@@ -855,7 +859,12 @@ DG.guncelle = function (dt, simdi) {
   else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
   else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
   else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
-  else if (DG.adim === 8) { const u = Math.hypot(kon.x - DG.cKapiYer.x, kon.z - DG.cKapiYer.z); if (u < 2.0) DG.cKapiAcil = true; if (u < 1.2 && DG.cKapiAci > 1.0) { if (window.BK && BK.acik && BK.ac) buketeGec(); else sonOdayaGec(); } }
+  else if (DG.adim === 8) { const u = Math.hypot(kon.x - DG.cKapiYer.x, kon.z - DG.cKapiYer.z), bk = !!(window.BK && BK.acik && BK.ac);
+    if (bk && !DG.bkSoruCozuldu) {   // buket odasının kapısı: önce soru
+      if (u < 2.2) { if (!DG.bkSoruKuruldu) { DG.bkSoruKuruldu = true; try { soruKur(SORU_BK, () => { DG.bkSoruCozuldu = true; setTimeout(() => { DG.cKapiAcil = true; }, 600); setTimeout(() => soru5.classList.remove('acik'), 2600); }); } catch (e) { DG.bkSoruCozuldu = true; } }
+        try { soru5.classList.add('acik'); } catch (e) {} }
+      else if (u > 2.8) { try { soru5.classList.remove('acik'); } catch (e) {} } }
+    else { if (u < 2.0) DG.cKapiAcil = true; if (u < 1.2 && DG.cKapiAci > 1.0) { if (bk) buketeGec(); else sonOdayaGec(); } } }
   else if (DG.adim === 21) { const u = Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z), gkGitti = !DG.kisiler[1].g.visible;
     if (gkGitti && u < 2.0 && !DG.yKapiAcil) { DG.yKapiAcil = true; }
     if (gkGitti && u < 1.3 && DG.yKapiAci > 1.0) yatakGir(); }
