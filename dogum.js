@@ -937,6 +937,7 @@ function gezAc() {
   yaz('Odayı gez. Fotoğraflara ve arkadaşlarına yaklaşabilirsin.', 7000);
 }
 if (GEZ) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım · Gezinti'; const b = bul('basla'); if (b) b.addEventListener('click', () => setTimeout(gezAc, 260)); }
+DG.kisiYap = kisiYap;   // buket odası da aynı kuklayı kullanır
 if (TEST || DOGUM_ACIK) {
   if (TEST) { const h = document.querySelector('#giris h1'); if (h) h.textContent = '18 Kasım'; }
 }
