@@ -485,6 +485,8 @@ function odaKopyala(MX, MZ, SX, SZ) {
     else if (ch.isGroup && ch.scale.x > 1.4) ch.visible = false;
     else if (ch.isMesh && ch.position.y > 0.745 && ch.position.y < 0.83 && ch.position.x < 0.35) ch.visible = false;
   });
+  // rüzgâr gülü: masanın ön kenarından arka sağ köşeye (yakın çekimde görüşü kapatmasın)
+  try { const rk = O.kopya.get(ruzgarGulu.bas.parent); if (rk) { const bx = 0.44, bz = -1.6; rk.position.x = MASA.x + (bz - (MZ + 0.04)); rk.position.z = MASA.z - (bx - MX); O.ruzgar = O.kopya.get(ruzgarGulu.bas); } } catch (e) {}
   // vantilatör (Kıvanç) döner, ampulün renkli ışığı
   try { O.fanK = O.kopya.get(vantilator.kanatlar); O.fanB = O.kopya.get(vantilator.bas); } catch (e) {}
   O.ampIsik = new THREE.PointLight(0xffd9a0, 0.6, 16, 1.5);
@@ -494,6 +496,7 @@ function odaKopyala(MX, MZ, SX, SZ) {
 function odaGuncelle(dt, t) {
   if (!O.kopyaC) return;
   try { ampulGuncelle(t); O.ampIsik.color.copy(isik2.color); O.ampIsik.intensity = isik2.intensity * 0.4; } catch (e) {}
+  if (O.ruzgar) O.ruzgar.rotation.z -= dt * 1.2;   // yavaşça döner
   if (O.fanK && O.fanB) { O.fanK.rotation.z = t * 14; O.fanB.rotation.y = -2.16 + Math.sin(t * 0.5) * 0.4; }
   try { cocukFoto.forEach(f => { f.net.material.color.setRGB(0.95, 0.95, 0.95); f.bul.material.color.setRGB(0.95, 0.95, 0.95); f.bul.material.opacity = 0; }); } catch (e) {}
   if (O.taraT < 15) { O.taraT += dt; if (++O.taraN % 40 === 0) O.tara(); }   // geç yüklenen duvar fotoğrafları
@@ -556,7 +559,7 @@ function kur() {
   O.makasYer = { p: O.makas.position.clone(), q: O.makas.quaternion.clone() };
   O.bant = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.009, 12, 28), new THREE.MeshPhongMaterial({ color: 0x2f6b34, shininess: 30 })); O.bant.position.copy(W(MX + 0.38, MASA_Y + 0.009, MZ - 0.12)); O.bant.rotation.x = Math.PI / 2; O.bant.castShadow = true; g.add(O.bant);
   O.kagitTex = kagitDoku();
-  O.rulo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 24), new THREE.MeshPhongMaterial({ map: O.kagitTex, shininess: 8 })); O.rulo.rotation.z = Math.PI / 2; O.rulo.position.copy(W(MX + 0.25, MASA_Y + 0.03, MZ - 0.21)); O.rulo.castShadow = true; g.add(O.rulo);
+  O.rulo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 24), new THREE.MeshPhongMaterial({ map: O.kagitTex, shininess: 8 })); O.rulo.rotation.z = Math.PI / 2; O.rulo.position.copy(W(MX + 0.16, MASA_Y + 0.03, MZ - 0.21)); O.rulo.castShadow = true; g.add(O.rulo);
   O.kavanoz = new THREE.Group(); O.kavanoz.position.copy(W(MX - 0.36, MASA_Y, MZ + 0.02)); g.add(O.kavanoz);
   const cam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.14, 28, 1, true), new THREE.MeshPhongMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.28, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })); cam.position.y = 0.07; O.kavanoz.add(cam);
   const camT = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), new THREE.MeshPhongMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.35 })); camT.rotation.x = -Math.PI / 2; camT.position.y = 0.002; O.kavanoz.add(camT);
