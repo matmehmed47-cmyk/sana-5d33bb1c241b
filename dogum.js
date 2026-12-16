@@ -668,7 +668,7 @@ function sonOdayaGec() {
   DG.adim = 9; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
   setTimeout(() => {
     try { yoKur(); } catch (e) {}
-    DG.aktif = false; DG.yatak = false; DG.benAktif = false; DG.gecti = true; DG.grup.visible = false; DG.hemi.visible = false; DG.gun.visible = false; DG.ben.visible = false;
+    DG.aktif = false; DG.yatak = false; DG.benAktif = false; DG.gecti = true; try { DG.grup.visible = false; DG.hemi.visible = false; DG.gun.visible = false; DG.ben.visible = false; } catch (e) {}
     ikili.visible = true; ikili.scale.set(1, 1, 1); try { zerPuan.visible = true; } catch (e) {} DG.bakEk = 0; DG.kamEk = 0; yonKutu.classList.remove('acik');
     try { yo.bekle = true; yo.aktif = true; yo.grup.visible = true; yo.hemi.visible = true; yo.isik.forEach(l => { l.visible = true; });
       sahne.fog = new THREE.FogExp2(0x1c1622, 0.004); sahne.background = new THREE.Color(0x1c1622); kamera.far = 300; kamera.updateProjectionMatrix();
