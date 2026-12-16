@@ -12,6 +12,7 @@ const TEST = /[?&]oda=buket/.test(location.search);
 const RX = 26000, RZ = -3000;           // oda merkezi
 const OX = 2.0, OZ0 = -1.78, OZ1 = 1.6, OY = 2.65;   // oda sınırları (x: ±OX, z: OZ0..OZ1)
 const MASA_Y = 0.75;
+const DUVAR_Z = OZ0 + 0.12;   // masanın dayandığı duvar (2. odanın batı duvarı)
 const BK = window.BK = { aktif: false, hazir: false, hiz: 0, hizCarp: 1, dt: 0.016 };
 const bul = (id) => document.getElementById(id);
 let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
@@ -422,6 +423,49 @@ function cimdikNokta(k, hedef) { return (hedef || new THREE.Vector3()).copy(CIMD
 // el hedefi: çimdik noktası P'ye gelecek şekilde bilek konumunu hesapla
 function elHedef(k, P, F, N, kiv, cim) { const q = yonQ(F, N); k.hQ.copy(q); k.hP.copy(CIMDIK(k.s).applyQuaternion(q).negate().add(P)); k.hKiv = kiv; k.hCim = cim; }
 
+// ---------- 2. odanın kopyası ----------
+// Oyundaki İrem'in odası (dünya: x 8..17.5, z -23.6..-13.8, masa batı duvarında) döndürülüp buraya kopyalanır:
+// dünya -x (duvara doğru) → oda içi -z. Geometri ve malzemeler paylaşılır (ek yük yok).
+function odaKopyala(MX, MZ, SX, SZ) {
+  const C = new THREE.Group(); C.rotation.y = -Math.PI / 2;
+  C.position.set(RX + MX + MASA.z, 0, RZ + MZ + 0.04 - MASA.x); sahne.add(C); C.visible = false;
+  O.kopyaC = C; O.kopya = new Map(); O.kaynak = new Set(); O.taraT = 0; O.taraN = 0;
+  const esle = (a, b) => { O.kopya.set(a, b); for (let i = 0; i < a.children.length; i++) esle(a.children[i], b.children[i]); };
+  const x0 = (typeof ODA_X !== 'undefined' ? ODA_X : 6) + 0.2;
+  const bx = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+  O.tara = function () {
+    sahne.children.slice().forEach(o => {
+      if (O.kaynak.has(o) || o === O.g || o === C || o.isLight || !o.visible) return;
+      try { if (o === ikili) return; } catch (e) {}
+      bx.setFromObject(o); if (bx.isEmpty()) return; bx.getCenter(c); bx.getSize(sz);
+      if (c.x < x0 || c.x > 17.65 || c.z < -23.75 || c.z > -13.65 || c.y > 3.4 || Math.max(sz.x, sz.z) > 11) return;
+      O.kaynak.add(o); const k = o.clone(); esle(o, k); C.add(k);
+      k.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
+    });
+  };
+  O.tara();
+  // masa: üstü boşaltılır (bilgisayar, kâğıtlar, kulaklık, çerçeve), sandalye İrem'in altına çekilir
+  const mg = sahne.children.find(o => o.isGroup && Math.abs(o.position.x - MASA.x) < 1e-3 && Math.abs(o.position.z - MASA.z) < 1e-3);
+  const mk = mg && O.kopya.get(mg);
+  if (mk) mk.children.forEach(ch => {
+    if (ch.isGroup && Math.abs(ch.position.x + 0.22) < 1e-3 && Math.abs(ch.position.z - 0.74) < 1e-3) { ch.position.set(SX - MX, 0, SZ - MZ - 0.04); ch.rotation.y = 0; }
+    else if (ch.isGroup && ch.scale.x > 1.4) ch.visible = false;
+    else if (ch.isMesh && ch.position.y > 0.745 && ch.position.y < 0.83 && ch.position.x < 0.35) ch.visible = false;
+  });
+  // vantilatör (Kıvanç) döner, ampulün renkli ışığı
+  try { O.fanK = O.kopya.get(vantilator.kanatlar); O.fanB = O.kopya.get(vantilator.bas); } catch (e) {}
+  O.ampIsik = new THREE.PointLight(0xffd9a0, 0.6, 16, 1.5);
+  try { O.ampIsik.position.copy(isik2.position); } catch (e) { O.ampIsik.position.set(12.75, 2.7, -18.7); }
+  C.add(O.ampIsik);
+}
+function odaGuncelle(dt, t) {
+  if (!O.kopyaC) return;
+  try { ampulGuncelle(t); O.ampIsik.color.copy(isik2.color); O.ampIsik.intensity = isik2.intensity * 0.4; } catch (e) {}
+  if (O.fanK && O.fanB) { O.fanK.rotation.z = t * 14; O.fanB.rotation.y = -2.16 + Math.sin(t * 0.5) * 0.4; }
+  try { cocukFoto.forEach(f => { f.net.material.color.setRGB(0.95, 0.95, 0.95); f.bul.material.color.setRGB(0.95, 0.95, 0.95); f.bul.material.opacity = 0; }); } catch (e) {}
+  if (O.taraT < 15) { O.taraT += dt; if (++O.taraN % 40 === 0) O.tara(); }   // geç yüklenen duvar fotoğrafları
+}
+
 // ---------- sahne kurulumu ----------
 let O = null;
 function kur() {
@@ -430,34 +474,12 @@ function kur() {
   CANAK_GEO = ilmekYaprakGeo(0.02, 0.008);
   const g = new THREE.Group(); g.visible = false; sahne.add(g);
   O = { g, parca: [], parilti: [], bak: { yaw0: 0, pitch0: 0, yawOf: 0, pitOf: 0 } };
-  // oda
-  const duvarM = new THREE.MeshPhongMaterial({ color: 0xffffff, map: duvarDoku(), shininess: 3 });
-  const parke = ahsapDoku('#8a5d3b', '#3e2414'); parke.repeat.set(4, 4);
-  const zemin = new THREE.Mesh(new THREE.PlaneGeometry(OX * 2, OZ1 - OZ0), new THREE.MeshPhongMaterial({ map: parke, shininess: 20 })); zemin.rotation.x = -Math.PI / 2; zemin.position.set(RX, 0, RZ + (OZ0 + OZ1) / 2); zemin.receiveShadow = true; g.add(zemin);
-  const tavan = new THREE.Mesh(new THREE.PlaneGeometry(OX * 2, OZ1 - OZ0), new THREE.MeshPhongMaterial({ color: 0xd9cfc2 })); tavan.rotation.x = Math.PI / 2; tavan.position.set(RX, OY, RZ + (OZ0 + OZ1) / 2); g.add(tavan);
-  const duvar = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, OY), duvarM); m.position.set(RX + x, OY / 2, RZ + z); m.rotation.y = ry; m.receiveShadow = true; g.add(m); return m; };
-  duvar(OX * 2, 0, OZ0, 0); duvar(OX * 2, 0, OZ1, Math.PI); duvar(OZ1 - OZ0, -OX, (OZ0 + OZ1) / 2, Math.PI / 2); duvar(OZ1 - OZ0, OX, (OZ0 + OZ1) / 2, -Math.PI / 2);
-  // pencere (masanın sağında, kuzey duvarı)
-  const pc = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshBasicMaterial({ map: gokDoku() })); pc.position.set(RX + 0.95, 1.5, RZ + OZ0 + 0.01); g.add(pc);
-  const cerM = new THREE.MeshPhongMaterial({ color: 0xf4f1ea, shininess: 30 });
-  [[0, 0.56, 0.98, 0.05], [0, -0.56, 0.98, 0.05], [0.47, 0, 0.05, 1.17], [-0.47, 0, 0.05, 1.17], [0, 0, 0.03, 1.1]].forEach(([x, y, w, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), cerM); m.position.set(RX + 0.95 + x, 1.5 + y, RZ + OZ0 + 0.025); g.add(m); });
-  const perdeM = new THREE.MeshPhongMaterial({ color: 0xf2e2e0, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
-  [-1, 1].forEach(s => { const geo = new THREE.PlaneGeometry(0.32, 1.55, 16, 1); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.025 * Math.sin(p.getX(i) * 60)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, perdeM); m.position.set(RX + 0.95 + s * 0.6, 1.38, RZ + OZ0 + 0.08); g.add(m); });
-  // masa
-  const masaM = new THREE.MeshPhongMaterial({ map: ahsapDoku('#c9a27a', '#7a5432'), shininess: 26, specular: 0x2a2118 });
-  const MX = -0.1, MZ = OZ0 + 0.38;   // masa merkezi
-  const ust = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.035, 0.68), masaM); ust.position.set(RX + MX, MASA_Y - 0.0175, RZ + MZ); ust.receiveShadow = true; ust.castShadow = true; g.add(ust);
-  [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.045, MASA_Y - 0.035, 0.045), masaM); m.position.set(RX + MX + x, (MASA_Y - 0.035) / 2, RZ + MZ + z); g.add(m); });
+  // oda: oyundaki 2. odanın (İrem'in odası) birebir kopyası; İrem kendi masasında, kendi sandalyesinde
+  const MX = -0.1, MZ = OZ0 + 0.38;   // masa merkezi (oda içi)
   O.masa = { x: MX, z: MZ };
-  // sandalye
-  const sM = new THREE.MeshPhongMaterial({ map: ahsapDoku('#6e4a30', '#2e1a0e'), shininess: 18 });
   const SX = -0.12, SZ = MZ + 0.62; O.sand = { x: SX, z: SZ };
-  const sg = new THREE.Group(); sg.position.set(RX + SX, 0, RZ + SZ); g.add(sg);
-  const oturak = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.04, 0.42), sM); oturak.position.y = 0.45; oturak.castShadow = true; sg.add(oturak);
-  [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.45, 0.035), sM); m.position.set(x, 0.225, z); sg.add(m); });
-  [-0.19, 0.19].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.035), sM); m.position.set(x, 0.72, 0.19); sg.add(m); });
-  [0.62, 0.82].forEach(y => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.025), sM); m.position.set(0, y, 0.19); sg.add(m); });
+  odaKopyala(MX, MZ, SX, SZ);
+  const odaI = new THREE.PointLight(0xffb070, 0.3, 5, 2); odaI.position.set(RX + 0.6, 2.2, RZ + 0.6); g.add(odaI);
   // masa lambası: sıcak ışık, gölgeli
   const lM = new THREE.MeshPhongMaterial({ color: 0x2b2b30, shininess: 60, specular: 0x666666 });
   const LB = W(MX - 0.5, MASA_Y, MZ - 0.18);
@@ -472,9 +494,8 @@ function kur() {
   spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 0.05; spot.shadow.camera.far = 3; spot.shadow.bias = -0.0006;
   g.add(spot); g.add(spot.target); O.spot = spot;
   O.dolgu = new THREE.HemisphereLight(0xb9b4d8, 0x3a2418, 0.22); O.dolgu.visible = false; sahne.add(O.dolgu);
-  const odaI = new THREE.PointLight(0xffb070, 0.35, 5, 2); odaI.position.set(RX + 0.6, 2.2, RZ + 0.6); g.add(odaI);
   // duvarda zincir ışıklar + mandallı fotoğraflar
-  const ip = []; for (let i = 0; i <= 30; i++) { const t = i / 30; ip.push(W(-0.75 + t * 1.3, 1.62 - 0.1 * Math.sin(t * Math.PI), OZ0 + 0.03)); }
+  const ip = []; for (let i = 0; i <= 30; i++) { const t = i / 30; ip.push(W(-0.75 + t * 1.3, 1.62 - 0.1 * Math.sin(t * Math.PI), DUVAR_Z + 0.03)); }
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ip), 60, 0.0015, 4, false), new THREE.MeshBasicMaterial({ color: 0x3a3330 })));
   const ampulM = new THREE.SpriteMaterial({ map: PARL, color: 0xffc884, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   O.zincir = []; for (let i = 1; i < 30; i += 2) { const s = new THREE.Sprite(ampulM.clone()); s.position.copy(ip[i]).add(V(0, -0.012, 0.01)); s.scale.setScalar(0.05); g.add(s); O.zincir.push(s);
@@ -486,15 +507,12 @@ function kur() {
     const im = new THREE.Mesh(new THREE.PlaneGeometry(0.086, 0.086), new THREE.MeshPhongMaterial({ map: yuk.load('foto/' + f) })); im.position.set(0, 0.01, 0.001); c.add(im);
     const md = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.008), new THREE.MeshPhongMaterial({ color: 0xc9a27a })); md.position.set(0, 0.06, 0.004); c.add(md); });
   // duvar saati (zaman hızlanınca akrep-yelkovan döner)
-  const saat = new THREE.Group(); saat.position.copy(W(-1.05, 1.95, OZ0 + 0.02)); g.add(saat);
+  const saat = new THREE.Group(); saat.position.copy(W(-1.05, 1.95, DUVAR_Z + 0.02)); g.add(saat);
   saat.add(new THREE.Mesh(new THREE.CircleGeometry(0.13, 32), new THREE.MeshPhongMaterial({ map: saatDoku() })));
   const iM = new THREE.MeshBasicMaterial({ color: 0x2a2222 });
   const akrep = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.07), iM); akrep.geometry.translate(0, 0.03, 0.002); saat.add(akrep);
   const yelk = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.1), iM); yelk.geometry.translate(0, 0.045, 0.003); saat.add(yelk);
   O.saat = { akrep, yelk, dk: 23 * 60 + 10 };
-  // raf + kitaplar
-  const raf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.025, 0.2), masaM); raf.position.copy(W(-1.0, 1.45, OZ0 + 0.1)); g.add(raf);
-  for (let i = 0; i < 9; i++) { const h = 0.16 + rnd() * 0.07, k = new THREE.Mesh(new THREE.BoxGeometry(0.03 + rnd() * 0.015, h, 0.15), new THREE.MeshPhongMaterial({ color: [0x7a2c34, 0x2c4a6a, 0xd8c8a8, 0x3c5a3c, 0x8a6a4a][i % 5] })); k.position.copy(W(-1.3 + i * 0.045, 1.4625 + h / 2, OZ0 + 0.1)); g.add(k); }
   // masadaki malzemeler: tel demetleri, makas, yeşil bant, kâğıt rulo, kavanoz
   O.demet = {};
   [['p', RENK.p, -0.5, 0.1], ['s', RENK.s, -0.42, 0.16], ['b', RENK.b, -0.34, 0.12], ['y', RENK.y, -0.26, 0.17]].forEach(([k, renk, x, z], ii) => {
@@ -505,7 +523,7 @@ function kur() {
   O.makasYer = { p: O.makas.position.clone(), q: O.makas.quaternion.clone() };
   O.bant = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.009, 12, 28), new THREE.MeshPhongMaterial({ color: 0x2f6b34, shininess: 30 })); O.bant.position.copy(W(MX + 0.38, MASA_Y + 0.009, MZ - 0.12)); O.bant.rotation.x = Math.PI / 2; O.bant.castShadow = true; g.add(O.bant);
   O.kagitTex = kagitDoku();
-  O.rulo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 24), new THREE.MeshPhongMaterial({ map: O.kagitTex, shininess: 8 })); O.rulo.rotation.z = Math.PI / 2; O.rulo.position.copy(W(MX + 0.25, MASA_Y + 0.03, MZ - 0.25)); O.rulo.castShadow = true; g.add(O.rulo);
+  O.rulo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 24), new THREE.MeshPhongMaterial({ map: O.kagitTex, shininess: 8 })); O.rulo.rotation.z = Math.PI / 2; O.rulo.position.copy(W(MX + 0.25, MASA_Y + 0.03, MZ - 0.21)); O.rulo.castShadow = true; g.add(O.rulo);
   O.kavanoz = new THREE.Group(); O.kavanoz.position.copy(W(MX - 0.36, MASA_Y, MZ + 0.02)); g.add(O.kavanoz);
   const cam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.14, 28, 1, true), new THREE.MeshPhongMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.28, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })); cam.position.y = 0.07; O.kavanoz.add(cam);
   const camT = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), new THREE.MeshPhongMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.35 })); camT.rotation.x = -Math.PI / 2; camT.position.y = 0.002; O.kavanoz.add(camT);
@@ -837,7 +855,7 @@ function digerleriniKapa() {
 function ac() {
   kur(); dugmeKapa(); digerleriniKapa();
   BK.aktif = true; ADIM = adimlar(); ai = 0; at = 0;
-  O.g.visible = true; O.dolgu.visible = true; O.irem.userData.kol.forEach(k => { [k.ust, k.on, k.dirsek, k.kol2, k.el].forEach(m => { m.visible = true; }); });
+  O.g.visible = true; O.dolgu.visible = true; if (O.kopyaC) O.kopyaC.visible = true; O.irem.userData.kol.forEach(k => { [k.ust, k.on, k.dirsek, k.kol2, k.el].forEach(m => { m.visible = true; }); });
   try { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; } catch (e) {}
   sahne.fog = null; sahne.background = new THREE.Color(0x0d0a0c); kamera.near = 0.02; kamera.far = 30; kamera.updateProjectionMatrix();
   kon.x = RX + 0.6; kon.z = RZ; kon.vx = kon.vz = 0; kon.oto = null; kon.donuk = 1e15; O.bak.yaw0 = kon.yaw; O.bak.pitch0 = kon.pitch;
@@ -848,7 +866,8 @@ function ac() {
   ADIM[0].bas(); ezgiBasla();
 }
 BK.ac = ac;
-BK.durum = () => ({ ai, at: +at.toFixed(2), n: ADIM.length, kam: BK.kamAd });
+BK.durum = () => ({ ai, at: +at.toFixed(2), n: ADIM.length, kam: BK.kamAd, kopya: O && O.kaynak ? O.kaynak.size : 0 });
+BK._O = () => O;
 BK.devam = function () { if (!ADIM[ai]) return; ai++; at = 0; if (ADIM[ai]) ADIM[ai].bas(); };
 
 // ---------- her kare ----------
@@ -880,6 +899,7 @@ BK.guncelle = function (dt, simdi) {
   O.saat.dk += hdt * (O.zamanHizli ? 70 : 0.05); const dk = O.saat.dk; O.saat.yelk.rotation.z = -(dk % 60) / 60 * Math.PI * 2; O.saat.akrep.rotation.z = -((dk / 60) % 12) / 12 * Math.PI * 2;
   O.zincir.forEach((s, i) => { s.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.3 + i * 1.7); });
   O.spot.intensity = 2.6 + 0.04 * Math.sin(t * 3.1);
+  odaGuncelle(dt, t);
   // parıltılar
   O.parilti = O.parilti.filter(o => { o.t += dt; const p = o.p.geometry.attributes.position; for (let i = 0; i < o.hz.length; i++) { const v = o.hz[i]; p.setXYZ(i, p.getX(i) + v.x * dt, p.getY(i) + v.y * dt, p.getZ(i) + v.z * dt); v.y -= dt * 0.25; v.multiplyScalar(1 - dt * 0.9); } p.needsUpdate = true; o.p.material.opacity = Math.max(0, 1 - o.t / 2.4); if (o.t > 2.4) { O.g.remove(o.p); o.p.geometry.dispose(); return false; } return true; });
 };
