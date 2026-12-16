@@ -681,9 +681,9 @@ function sonOdayaGec() {
       DG.sonMsj = DG.dilek ? 'Dileğin burada, tavanda yeni bir yıldız oldu. ✨' : 'Fenerin burada, tavanda yeni bir yıldız oldu. ✨'; DG.sonMsjBit = performance.now() + 7000; } catch (e) {} }, 9600); }, 650);
 }
 // 1 Aralık (buket odası) kapısının sorusu. TASLAK: Mehmetnur değiştirebilir.
-const SORU_BK = { metin: "1 Aralık'ta bana kendi ellerinle ne yapıp verdin?", secenekler: ['Bir kolye', 'Şönil tel buket', 'Bir mektup'], dogru: 'Şönil tel buket',
-  yanlis: { 'Bir kolye': 'Takı değildi, kendi ellerinle yapmıştın 🙈', 'Bir mektup': 'Kâğıt vardı ama içinde başka bir şey vardı 😄' },
-  ipucu: 'İpucu: Dokuz gülden oluşuyordu. 🌹', dogruMesaj: 'Bildin! Kapı açılıyor… ♥' };
+const SORU_BK = { metin: "Gül buketini yaptığında ne gibi zorluklar yaşadın?", secenekler: ['Bacağımı yaktım', 'Uykusuz kaldım', "Zorluk yaşamadım, Mehmetnur'a feda olsun"], dogru: "Zorluk yaşamadım, Mehmetnur'a feda olsun",
+  yanlis: { 'Bacağımı yaktım': 'Yaktın ama hiç dert etmedin, değil mi? 🙈', 'Uykusuz kaldım': 'Uykusuz da kaldın ama sen öyle demezsin 😄' },
+  ipucu: 'İpucu: Sen hiç şikâyet etmedin. ♥', dogruMesaj: "Bildin! Mehmetnur'a feda olsun… Kapı açılıyor ♥" };
 function buketeGec() {   // 18 Kasım → 1 Aralık (buket odası); buket bitince BK.bitti → sonOdayaGec
   DG.adim = 9; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); soru5.classList.remove('acik'); } catch (e) {}
   setTimeout(() => {
