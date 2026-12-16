@@ -808,7 +808,7 @@ function adimlar() {
   const ORTA = () => W(-1.3, 0, 0.3);
   P(2.2, (p) => { const e = yumusak(p); O.donus = -1.5 * e; O.bakSana = 0.3; const I = O.irem.position, Bp = I.clone().add(iremOnu().multiplyScalar(0.28)); Bp.y = 1.15;
     const P0 = buketYeri().lerp(Bp, e); P0.y += 0.06 * Math.sin(Math.PI * e); buketTasiYer(P0); O.canta.rotation.y = 0.3 + (O.irem.rotation.y - Math.PI) * e; cantaEller(); },
-    () => { O.final = true; if (O.yakin) { O.yakin = false; O.otur = false; O.kamV = null; } O.kilit = true; kamBtn.classList.remove('acik'); hizBtn.classList.remove('acik'); BK.hizCarp = 1; yaz(YAZI.aldi, 3000); });
+    () => { O.final = true; O.sinema = false; kamBtn.textContent = '🎥 Yakın çekim'; if (O.yakin) { O.yakin = false; O.otur = false; O.kamV = null; } O.kilit = true; kamBtn.classList.remove('acik'); hizBtn.classList.remove('acik'); BK.hizCarp = 1; yaz(YAZI.aldi, 3000); });
   P(2.6, (p) => { O.kalk = p; O.donus = -1.5; O.bakSana = 0.3; cantaIremde(1.15 + 0.07 * p); cantaEller(); },
     () => { const U = O.irem.userData; U.yuzM.map = U.yuz[1]; U.yuzM.needsUpdate = true; });
   P(Infinity, () => { O.kalk = 1; if (iremYuru(ORTA())) BK.devam(); cantaIremde(1.22); cantaEller(); },
@@ -828,7 +828,7 @@ function adimlar() {
   P(Infinity, () => { iremDur(); sonDon(true, 1); ayaktaKollar(); buketTasiYer(alNokta()); O.canta.rotation.y = ikiliYon; O.benTut = true;
     const B = BIRAK(), dd = Math.hypot(kon.x - B.x, kon.z - B.z);
     if (dd < 1.1) { if (!O.birakDug) { O.birakDug = true; dugme('Buketi masaya bırak 🌹', () => BK.devam()); } } else if (O.birakDug) { O.birakDug = false; dugmeKapa(); } },
-    () => { O.son = false; O.otoHiz = null; kon.donuk = 0; O.kamV = null; O.birakDug = false; yaz(YAZI.birak, 9000); });
+    () => { O.son = false; O.sinema = false; O.yakin = false; O.otoHiz = null; kon.donuk = 0; O.kamV = null; O.birakDug = false; yaz(YAZI.birak, 9000); });
   P(Infinity, () => { iremDur(); sonDon(true, 1); ayaktaKollar(); if (otoYuru(W(0.42, 0, -0.56), 0.8) || at > 3) BK.devam(); buketTasiYer(alNokta()); O.canta.rotation.y = ikiliYon; },
     () => { alt.classList.remove('acik'); });
   P(1.7, (p) => { iremDur(); sonDon(true, 1); ayaktaKollar(); yonVer(Math.atan2(BIRAK().x - kon.x, BIRAK().z - kon.z)); buketKoy(p); O.benEgil = 0.32 * Math.sin(Math.PI * Math.min(1, p * 1.15)); O.benTut = p < 0.7; kon.donuk = performance.now() + 250; },
@@ -844,7 +844,7 @@ function adimlar() {
     const sk = O.sarK || 0; if (O.saril && !O.eriyorum) eriyorumBasla();
     dugme(O.saril ? 'Sarılıyorsunuz… ♥' : ((O.sarT || 0) >= 3.2 ? 'Bırakınca devam ♥' : 'Sarılmak için basılı tut ♥'), null);
     if ((O.sarT || 0) >= 3.2 && !O.saril && sk <= 0) { O.sarilMod = false; dugmeKapa(); BK.devam(); } },
-    () => { O.son = true; O.sonV = null; O.sarHazir = false; O.sarilMod = false; O.saril = false; O.sarT = 0; O.sarK = 0; });
+    () => { O.son = false; O.sinema = false; O.sarHazir = false; O.sarilMod = false; O.saril = false; O.sarT = 0; O.sarK = 0; });
   P(Infinity, () => { iremDur(); sonDon(true, 1); ayaktaKollar(); O.otoHiz = 0; }, finalSoz);
   // 17) aynı kapıdan çıkarsın; koridorun sonunda yeni kapı: Henüz yazılmamış sayfalar
   P(Infinity, () => { iremDur(); const I = iremYer(); sonDon(true, 1); const d = Math.hypot(kon.x - I.x, kon.z - I.z); if (d > 1.3 && !O.cikti) elSalla(); else ayaktaKollar();
@@ -1079,8 +1079,8 @@ function dinlenmeYan() { const K = O.irem.userData.kol, U = O.irem.userData; if 
 function omuzW(k) { return O.irem.userData.omuz[k.s > 0 ? 1 : 0].getWorldPosition(new THREE.Vector3()); }
 function ayaktaKollar() { const I = O.irem, K = I.userData.kol, f = V(Math.sin(I.rotation.y), 0, Math.cos(I.rotation.y)); I.updateMatrixWorld(true);
   const kl = O.kalk || 0, gv = I.userData.gv.getWorldPosition(new THREE.Vector3());
-  K.forEach(k => { const o = omuzW(k), ic = gv.clone().sub(o); ic.y = 0; ic.normalize(); const P = o.clone().add(V(0, -0.42 + 0.16 * (1 - kl), 0)).add(f.clone().multiplyScalar(0.07 + 0.12 * (1 - kl))).add(ic.clone().multiplyScalar(-0.03));
-    elHedef(k, P, V(0, -1, 0).add(f.clone().multiplyScalar(0.25)).normalize(), ic, 0.35, 0); }); }
+  K.forEach(k => { const o = omuzW(k), ic = gv.clone().sub(o); ic.y = 0; ic.normalize(); const P = o.clone().add(V(0, -0.66 + 0.36 * (1 - kl), 0)).add(f.clone().multiplyScalar(0.02 + 0.15 * (1 - kl))).add(ic.clone().multiplyScalar(-0.045));   // kollar yanlarda düz sarkar
+    elHedef(k, P, V(0, -1, 0).add(f.clone().multiplyScalar(0.06)).normalize(), ic, 0.22, 0); }); }
 function sarilKollar() { const I = iremYer(), K = O.irem.userData.kol, d = V(kon.x - I.x, 0, kon.z - I.z).normalize(), yan = V(-d.z, 0, d.x);
   O.irem.updateMatrixWorld(true);
   K.forEach((k, j) => { const o = omuzW(k), sg = Math.sign(o.clone().sub(I).dot(yan)) || 1, e = yumusak(O.sarK);
