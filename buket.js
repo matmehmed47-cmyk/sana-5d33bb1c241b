@@ -402,18 +402,33 @@ function iremYap() {
 const _a = V(0, 0, 0), _y = V(0, 1, 0), _m = new THREE.Matrix4();
 function uzuv(m, A, B) { _a.subVectors(B, A); const L = _a.length(); m.position.addVectors(A, B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(_y, _a.normalize()); m.scale.set(1, Math.max(0.001, L), 1); }
 const _qx = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2);
+function uzuvB(m, A, B, n) {   // kararlı yön: Y kemik boyunca, Z dirsek düzleminin normali (kol kendi etrafında dönmez)
+  _a.subVectors(B, A); const L = _a.length(); m.position.addVectors(A, B).multiplyScalar(0.5);
+  const Y = _a.clone().divideScalar(L || 1), X = new THREE.Vector3().crossVectors(Y, n).normalize(), Z = new THREE.Vector3().crossVectors(X, Y);
+  _m.makeBasis(X, Y, Z); m.quaternion.setFromRotationMatrix(_m); m.scale.set(1, Math.max(0.001, L), 1);
+}
+const BILEK_MAX = 0.85;   // el ile ön kol arasındaki en büyük açı (radyan, ~49°)
 function kolCoz(I, k) {   // iki kemikli IK: omuz → dirsek → bilek
   const S = new THREE.Vector3(); I.userData.omuz[k.s > 0 ? 1 : 0].getWorldPosition(S);
   const T = k.el.position, L1 = 0.275, L2 = 0.245;
   const dir = T.clone().sub(S); const d0 = dir.length(); dir.normalize(); const d = Math.min(Math.max(d0, 0.06), L1 + L2 - 0.004);
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
   const pole = V(-k.s * 0.9, -1.0, -0.55).applyQuaternion(I.quaternion);   // dirsekler dışa, aşağı ve geriye
-  const perp = pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
-  const E = S.clone().add(dir.clone().multiplyScalar(a)).add(perp.multiplyScalar(h));
-  const Wr = S.clone().add(dir.multiplyScalar(d));
+  let perp = pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
+  if (perp.lengthSq() < 1e-6) perp = k.perp ? k.perp.clone() : V(0, -1, 0); perp.normalize();
+  if (k.perp) {   // dirsek yönü ani sıçramasın
+    k.perp.lerp(perp, 0.18); k.perp.sub(dir.clone().multiplyScalar(k.perp.dot(dir)));
+    if (k.perp.lengthSq() < 1e-6) k.perp.copy(perp); k.perp.normalize(); perp = k.perp.clone();
+  } else k.perp = perp.clone();
+  const E = S.clone().add(dir.clone().multiplyScalar(a)).add(perp.clone().multiplyScalar(h));
+  const Wr = S.clone().add(dir.clone().multiplyScalar(d));
   if (d0 > d) k.el.position.copy(Wr);   // kol yetişmiyorsa el kolun ucunda kalır
-  uzuv(k.ust, S, E); k.dirsek.position.copy(E); uzuv(k.on, E, Wr);
+  const n = dir.clone().cross(perp).normalize();
+  uzuvB(k.ust, S, E, n); k.dirsek.position.copy(E); uzuvB(k.on, E, Wr, n);
   k.kol2.position.copy(Wr).lerp(E, 0.06); k.kol2.quaternion.copy(k.on.quaternion).multiply(_qx);
+  // bilek sınırı: el ön koldan fazla bükülmez
+  const D = Wr.clone().sub(E).normalize(), Yh = V(0, 1, 0).applyQuaternion(k.el.quaternion), ac = Math.acos(Math.max(-1, Math.min(1, Yh.dot(D))));
+  if (ac > BILEK_MAX) { const ax = Yh.clone().cross(D); if (ax.lengthSq() > 1e-8) { ax.normalize(); k.el.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ac - BILEK_MAX)); } }
 }
 function yonQ(F, N) {   // parmak yönü F, avuç normali N → dörtlü
   const Y = F.clone().normalize(), Z = N.clone().sub(Y.clone().multiplyScalar(N.dot(Y))).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
@@ -515,7 +530,7 @@ function kur() {
   O.saat = { akrep, yelk, dk: 23 * 60 + 10 };
   // masadaki malzemeler: tel demetleri, makas, yeşil bant, kâğıt rulo, kavanoz
   O.demet = {};
-  [['p', RENK.p, -0.5, 0.1], ['s', RENK.s, -0.42, 0.16], ['b', RENK.b, -0.34, 0.12], ['y', RENK.y, -0.26, 0.17]].forEach(([k, renk, x, z], ii) => {
+  [['p', RENK.p, -0.33, 0.32], ['s', RENK.s, -0.42, 0.16], ['b', RENK.b, -0.34, 0.12], ['y', RENK.y, -0.26, 0.17]].forEach(([k, renk, x, z], ii) => {
     const dg = new THREE.Group(); dg.position.copy(W(MX + x, MASA_Y + TEL_R, MZ + z - 0.2)); dg.rotation.y = 0.35 + ii * 0.12; g.add(dg);
     for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(telGeo([V(-0.15, 0, 0), V(0, 0.0005, 0), V(0.15, 0, 0)], TEL_R, 16), telMat(renk)); m.position.set((rnd() - 0.5) * 0.01, (i % 3) * TEL_R * 1.7, (i - 4) * TEL_R * 1.9); m.rotation.y = (rnd() - 0.5) * 0.06; m.castShadow = true; dg.add(m); }
     O.demet[k] = dg; });
@@ -603,8 +618,8 @@ function adimlar() {
   P(4, () => { kamHedef('genis'); dinlenme(); }, () => { yaz(YAZI.giris3, 3200); hizBtn.classList.add('acik'); });
   // 1) pembe teli demetten al, masaya ser
   P(3, (p) => { kamHedef('yakin'); const d = O.demet.p.position, K = kesYer();
-    elHedef(KR(), p < 0.5 ? d.clone().add(V(0.02, 0.03, 0)) : K.clone().add(V(0.12, 0.05, 0)), V(-0.3, 0.2, -1), V(0, -1, 0), 0.45, p < 0.5 ? 0 : 0.8);
-    elHedef(KL(), K.clone().add(V(-0.14, 0.04, 0.02)), V(0.5, 0.2, -1), V(0.3, -1, 0), 0.4, 0);
+    elHedef(KL(), p < 0.5 ? d.clone().add(V(0.02, 0.03, 0)) : K.clone().add(V(-0.12, 0.05, 0)), V(0.4, 0.2, -1), V(0, -1, 0), 0.45, 0.8);   // sol el demetten teli çeker
+    elHedef(KR(), p < 0.5 ? K.clone().add(V(0.14, 0.06, 0.04)) : K.clone().add(V(0.13, 0.05, 0)), V(-0.5, 0.2, -1), V(-0.3, -1, 0), 0.4, p < 0.5 ? 0 : 0.8);
     if (p > 0.5) { if (!O.uzunTel.visible) { O.uzunTel.visible = true; hisirti(); } O.uzunTel.position.copy(K); O.uzunTel.position.y += 0.04 * (1 - yumusak((p - 0.5) * 2)); } },
     () => yaz(YAZI.pembe, 3000));
   // 2) kes: 6 parça
@@ -625,7 +640,7 @@ function adimlar() {
     () => { yaz(YAZI.bagla, 3600); hisirti(); });
   // 4) bağlama: sağ el tabanın etrafında döner, bağlayıcı sarmal belirir
   P(4, (p) => { kamHedef('yakin'); const N = isNok(); solTut(N, 0.55);
-    const a = p * Math.PI * 6; elHedef(KR(), N.clone().add(V(Math.cos(a) * 0.035, 0.012 + p * 0.006, Math.sin(a) * 0.03)), V(-Math.cos(a), 0.2, -Math.sin(a)), V(0, -1, 0), 0.45, 0.9);
+    sarEl(KR(), N, p * Math.PI * 6, 0.012 + p * 0.006);
     for (let i = 0; i < 5; i++) O.parca[i].visible = false; O.parca[5].visible = p < 0.08;
     ornekCiz(0, 0, 0, 0, p, N); });
   // 5) bastır (çanak)
@@ -647,13 +662,13 @@ function adimlar() {
     elHedef(KR(), O.ornek.position.clone().add(V(0.012, 0.01, 0.01)), V(-0.3, 0.3, -0.9), V(-0.2, -1, 0), 0.3, 0.85); elHedef(KL(), N.clone().add(V(-0.03, -0.03, 0.03)), V(0.5, 0.4, -0.7), V(1, 0, 0.25), 0.4, 0); });
   // 9) diğer 11 yaprak hızla yapılır
   P(8, (p) => { kamHedef('genis'); const N = isNok(), k = p * 11, i = Math.floor(k), f = k - i;
-    solTut(N, 0.55 + 0.2 * Math.sin(f * Math.PI)); const a = f * Math.PI * 4; elHedef(KR(), N.clone().add(V(Math.cos(a) * 0.03, 0.02 + f * 0.03, Math.sin(a) * 0.025)), V(-Math.cos(a), 0.3, -Math.sin(a)), V(0, -1, 0), 0.4, 0.8);
+    solTut(N, 0.55 + 0.2 * Math.sin(f * Math.PI)); sarEl(KR(), N, f * Math.PI * 4, 0.02 + f * 0.02, 0.8);
     yiginGuncelle(i + 1, f); hisirtiAra(f); }, () => yaz(YAZI.hizli, 4500));
   // 10) yeşil: 3'lü yaprak + bant
   P(6, (p) => { kamHedef('yakin'); const N = isNok(); O.ucluYaprak.visible = true; O.ucluYaprak.position.copy(N).add(V(0, -0.01, 0)); O.ucluYaprak.rotation.set(-0.3, 0.5, 0);
     O.ucluYaprak.children.forEach((m, i) => { m.scale.setScalar(Math.max(0.001, yumusak(Math.min(1, p * 2 - i * 0.3)))); });
     elHedef(KL(), N.clone().add(V(0, -0.03, 0)), V(0.55, 0.55, -0.6), V(1, 0, 0.25), 0.6, 0.8);
-    if (p > 0.55) { const a = p * Math.PI * 8; elHedef(KR(), N.clone().add(V(Math.cos(a) * 0.03, -0.035, Math.sin(a) * 0.025)), V(-Math.cos(a), 0.2, -Math.sin(a)), V(0, -1, 0), 0.5, 0.9); O.bant.rotation.z += 0.25;
+    if (p > 0.55) { sarEl(KR(), N, p * Math.PI * 8, -0.035); O.bant.rotation.z += 0.25;
       if (!O.bantCaldi) { O.bantCaldi = true; bant(); } }
     else elHedef(KR(), N.clone().add(V(0.04, 0.02 + 0.02 * Math.sin(p * 20), 0.02)), V(-0.5, 0.5, -0.6), V(-1, 0, 0), 0.35, 0.5); },
     () => { O.bantCaldi = false; yaz(YAZI.yesil, 3000); });
@@ -666,13 +681,14 @@ function adimlar() {
       if (a < 1) { aktif = piv; const e = yumusak(a), yg = G.worldToLocal(yiginYeri(i)); piv.position.lerpVectors(yg, V(0, 0, 0), e); piv.position.y += Math.sin(e * Math.PI) * 0.03; piv.rotation.y = piv.userData.hedefDon + (1 - e) * 1.2; }
       else { piv.position.set(0, 0, 0); piv.rotation.y = piv.userData.hedefDon; } });
     O.ornek.visible = k < 1; (O.yiginM || []).forEach((m, i) => { if (m) m.visible = i >= k; });
-    elHedef(KL(), N.clone().add(V(0, -0.045, 0)), V(0.4, 0.8, -0.3), V(1, 0, 0.3), 0.7, 0.6);
-    if (aktif) { const wp = new THREE.Vector3(); aktif.userData.m.getWorldPosition(wp); elHedef(KR(), wp.add(V(0.008, 0.012, 0.012)), V(-0.4, 0.2, -0.9), V(-0.3, -1, 0), 0.35, 0.9); }
-    else elHedef(KR(), N.clone().add(V(0.05, 0, 0.02)), V(-0.4, 0.5, -0.7), V(-1, 0, 0), 0.4, 0.3);
+    sapTut(KL(), G, -0.085);
+    if (aktif) { const wp = new THREE.Vector3(); aktif.userData.m.getWorldPosition(wp); const ak = Math.max(0, Math.min(1, k - Math.floor(k))), geri = yumusak((ak - 0.45) / 0.45);
+      const yan = N.clone().add(V(0.07, -0.03, 0.035)); elHedef(KR(), wp.add(V(0.008, 0.012, 0.012)).lerp(yan, geri), V(-0.55, 0.15, -0.8), V(-0.3, -1, 0), 0.35, 0.9 - 0.4 * geri); }
+    else sarEl(KR(), N, p * 40, -0.035);
     if (Math.floor(k) !== O.sonYap) { O.sonYap = Math.floor(k); hisirti(); } }, () => { O.sonYap = -1; yaz(YAZI.birlestir, 4200); });
   P(2.5, (p) => { kamHedef('yakin'); const G = O.siralama[0].g, N = isNok().add(V(0, 0.02, 0)); G.position.copy(N); O.ornek.visible = false;
     const c = G.userData.canak; c.visible = true; c.scale.setScalar(Math.max(0.001, yumusak(p))); G.userData.sap.visible = p > 0.3;
-    elHedef(KL(), N.clone().add(V(0, -0.045, 0)), V(0.4, 0.8, -0.3), V(1, 0, 0.3), 0.7, 0.6); const a = p * Math.PI * 6; elHedef(KR(), N.clone().add(V(Math.cos(a) * 0.025, -0.01, Math.sin(a) * 0.025)), V(-Math.cos(a), 0.2, -Math.sin(a)), V(0, -1, 0), 0.5, 0.9); });
+    sapTut(KL(), G, -0.085); sarEl(KR(), N, p * Math.PI * 6, -0.035); });
   // 12) göster: gül sana doğru kalkar, döner
   P(6.5, (p) => { kamHedef('gul'); gulGosterAn(O.siralama[0].g, p * 6.5, Math.min(1, p * 2)); },
     () => { yaz(YAZI.pembeSoz, 5200); parilti(gosterYer(), 40, 0xff9ccc); });
@@ -681,7 +697,7 @@ function adimlar() {
   for (let k = 1; k <= 8; k++) {
     const s = () => O.siralama[k];
     P(6.5, (p) => { kamHedef('genis'); const G = s().g, N = isNok().add(V(0, 0.02, 0)); G.visible = true; G.position.copy(N); G.rotation.set(0, 0, 0); gulGoster(G, Math.min(1, p * 1.08));
-      elHedef(KL(), N.clone().add(V(0, -0.045, 0)), V(0.4, 0.8, -0.3), V(1, 0, 0.3), 0.7, 0.6); const a = p * Math.PI * 14; elHedef(KR(), N.clone().add(V(Math.cos(a) * 0.035, 0.005 + 0.02 * Math.sin(p * 30), Math.sin(a) * 0.03)), V(-Math.cos(a), 0.3, -Math.sin(a)), V(0, -1, 0), 0.45, 0.85);
+      sapTut(KL(), G, -0.085); sarEl(KR(), N, p * Math.PI * 14, -0.035);
       hisirtiAra((p * 12) % 1); },
       () => { const a = s().a; yaz(a.renk === 's' ? YAZI.siyah : (a.renk === 't' ? YAZI.tomurcuk : YAZI.beyaz), 4800); O.zamanHizli = true; });
     P(Infinity, () => { kamHedef('gul'); gulGosterAn(s().g, at, Math.min(1, at / 1.6));
@@ -709,13 +725,21 @@ function adimlar() {
   return A;
 }
 // --- adım yardımcıları ---
+// sağ el tel sararken: gülün/yaprağın sağ yanında küçük halkalar çizer, parmaklar hep işe dönük (bilek fırıl fırıl dönmez)
+function sarEl(k, N, a, dy, r) { r = r || 1;
+  elHedef(k, N.clone().add(V(0.03 + 0.011 * r * Math.cos(a), dy + 0.007 * r * Math.sin(2 * a), 0.012 + 0.011 * r * Math.sin(a))),
+    V(-0.72 + 0.12 * Math.cos(a), 0.22, -0.62 + 0.12 * Math.sin(a)), V(-0.25, -1, 0.1), 0.45, 0.9); }
+// sol el gülü sapından, başın altından tutar (parmaklar yatay, gülün içine girmez)
+function sapTut(k, G, dy, kiv) { G.updateMatrixWorld(true); const P = G.localToWorld(V(0, dy, 0)), up = V(0, 1, 0).applyQuaternion(G.quaternion);
+  const F = V(0.62, 0, -0.78); F.sub(up.clone().multiplyScalar(F.dot(up))).normalize();
+  elHedef(k, P, F, V(1, 0, 0.35), kiv || 0.72, 0.65); }
 function dinlenme() { const N = isNok(), K = O.irem.userData.kol;
   elHedef(K[0], N.clone().add(V(-0.06, -0.12, 0.06)), V(0.6, 0.2, -1), V(0.3, -1, 0), 0.35, 0); elHedef(K[1], N.clone().add(V(0.08, -0.12, 0.06)), V(-0.5, 0.2, -1), V(-0.3, -1, 0), 0.35, 0); }
 function gulGosterAn(G, zaman, e) {   // gül sana doğru kaldırılır ve yavaşça döndürülür
   const N = isNok().add(V(0, 0.02, 0)), H = gosterYer(), K = O.irem.userData.kol;
   G.position.lerpVectors(N, H, yumusak(e)); G.rotation.set(0.15 * e, zaman * 0.22, -0.25 * e);
-  elHedef(K[0], G.position.clone().add(V(0, -0.06, 0)), V(0.3, 1, -0.1), V(1, 0, 0.4), 0.75, 0.7);
-  elHedef(K[1], G.position.clone().add(V(0.09, -0.12, 0.05)), V(-0.2, 0.8, -0.5), V(-1, 0, 0), 0.3, 0);
+  sapTut(K[0], G, -0.09);
+  elHedef(K[1], G.position.clone().add(V(0.1, -0.14, 0.06)), V(-0.3, 0.6, -0.7), V(-1, 0, 0), 0.3, 0);
   O.donus = 0.25 * e; O.bakSana = 0.5 * e;
 }
 function makasEl(k, P, f) {   // sağ el makası tutar, ağzı f ile açılıp kapanır
@@ -754,7 +778,8 @@ function kavanozaKoy(i, p) {
   G.position.lerpVectors(s.kavBas, H, e); G.position.y += Math.sin(e * Math.PI) * 0.08;
   const a = (i - 1) * Math.PI / 4; G.rotation.set(i ? 0.18 * e * Math.sin(a) : 0, G.rotation.y, i ? -0.18 * e * Math.cos(a) - (1 - e) * 0.25 : -(1 - e) * 0.25);
   O.donus = 0.25 * (1 - e); O.bakSana = 0;
-  const K = O.irem.userData.kol; elHedef(K[0], G.position.clone().add(V(0.01, -0.06, 0.01)), V(-0.2, 1, -0.3), V(-1, 0, 0.3), 0.75, 0.7);
+  const K = O.irem.userData.kol; sapTut(K[0], G, -0.07);
+  if (e > 0.7) { const b = yumusak((e - 0.7) / 0.3); K[0].hP.lerp(isNok().add(V(-0.08, -0.1, 0.07)), b); K[0].hKiv = 0.72 - 0.35 * b; K[0].hCim = 0.65 * (1 - b); }
   elHedef(K[1], W(O.masa.x + 0.04, MASA_Y + 0.05, O.masa.z + 0.28), V(-0.5, 0.2, -1), V(-0.3, -1, 0), 0.35, 0);
   if (p >= 1) s.kavBas = null;
 }
@@ -765,8 +790,8 @@ function toplaGuncelle(p) {   // güller kavanozdan buket grubuna tek tek uçar
   O.siralama.forEach((s, i) => { const G = s.g, a = yumusak(Math.max(0, Math.min(1, p * 10.5 - i * 1.05))); if (!s.topBas) s.topBas = G.position.clone();
     const d = buketDuzen(i); G.position.lerpVectors(s.topBas, B.clone().add(d), a); G.position.y += Math.sin(a * Math.PI) * 0.06;
     if (a > 0) { const r = Math.hypot(d.x, d.z) || 1; G.rotation.set(d.z / r * 0.32 * a * (i ? 1 : 0), G.rotation.y, -d.x / r * 0.32 * a * (i ? 1 : 0)); G.userData.sap.scale.y = 1 + 0.25 * a; } });
-  elHedef(K[0], B.clone().add(V(0, -0.2, 0.02)), V(0.2, 1, -0.2), V(1, 0, 0.3), 0.8, 0.5);
-  const j = Math.min(8, Math.floor(p * 10)); elHedef(K[1], O.siralama[j].g.position.clone().add(V(0.01, -0.03, 0.02)), V(-0.4, 0.3, -0.8), V(-0.3, -1, 0), 0.4, 0.85);
+  elHedef(K[1], B.clone().add(V(0, -0.2, 0.02)), V(-0.2, 1, -0.2), V(-1, 0, 0.3), 0.8, 0.5);   // sağ el demeti alttan toplar
+  const j = Math.min(8, Math.floor(p * 10)), Gj = O.siralama[j].g; Gj.updateMatrixWorld(true); elHedef(K[0], Gj.localToWorld(V(0, -0.08, 0)), V(0.6, 0.05, -0.8), V(1, 0, 0.3), 0.7, 0.65);   // sol el kavanozdan alır
 }
 function buketiTasi(e) {   // e: 0 masada, 1 sana uzatılmış, 2 eline geçti
   const B0 = buketYeri(), cam = O.kamPoz || kamera.position, uz = B0.clone().lerp(cam, 0.38).add(V(0, -0.1, 0)), al = B0.clone().lerp(cam, 0.82).add(V(0, -0.14, 0));
@@ -775,7 +800,13 @@ function buketiTasi(e) {   // e: 0 masada, 1 sana uzatılmış, 2 eline geçti
   O.buket.position.add(d); O.siralama.forEach(s => s.g.position.add(d));
   O.kagit.position.add(d); O.mint.position.add(d); O.canta.position.add(d);
   const K = O.irem.userData.kol;
-  if (e <= 1.3) { elHedef(K[0], O.canta.position.clone().add(V(-0.06, 0.27, 0)), V(0.3, 0.2, 0.9), V(0.8, -0.3, 0), 0.8, 0.6); elHedef(K[1], O.canta.position.clone().add(V(0.06, 0.27, 0)), V(-0.3, 0.2, 0.9), V(-0.8, -0.3, 0), 0.8, 0.6); }
+  if (e <= 1.3) {   // çantayı iki yanından tutar (eller güllerin altında kalır)
+    const cp = O.canta; cp.updateMatrixWorld(true); O.irem.updateMatrixWorld(true);
+    const yan = [cp.localToWorld(V(0.132, 0.12, 0)), cp.localToWorld(V(-0.132, 0.12, 0))], merk = cp.localToWorld(V(0, 0.12, 0));
+    const om = K.map(k => O.irem.userData.omuz[k.s > 0 ? 1 : 0].getWorldPosition(new THREE.Vector3()));
+    if (yan[0].distanceTo(om[0]) + yan[1].distanceTo(om[1]) > yan[1].distanceTo(om[0]) + yan[0].distanceTo(om[1])) yan.reverse();
+    K.forEach((k, j) => { const F = yan[j].clone().sub(om[j]); F.y = 0; F.normalize(); F.y = 0.3; elHedef(k, yan[j], F, merk.clone().sub(yan[j]).normalize(), 0.45, 0.15); });
+  }
   else dinlenme();
 }
 
