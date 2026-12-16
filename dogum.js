@@ -2,7 +2,7 @@
 // Deneme: adresin sonuna ?oda=dogum eklenince oyun doğrudan bu odanın kapısından başlar.
 // Normal oyunda şimdilik kapalı (DOGUM_ACIK=false), bitince son odadan bağlanacak.
 (function () {
-const DOGUM_ACIK = true;   // normal oyunda Kapadokya → 18 Kasım → Henüz yazılmamış sayfalar
+const DOGUM_ACIK = true;   // normal oyunda Kapadokya → 18 Kasım → 1 Aralık (buket, BUKET_ACIK) → Henüz yazılmamış sayfalar
 const TEST = /[?&]oda=dogum/.test(location.search);
 const DX = 15000, DZ = -3000, OX = 5.2, OZ = 4.2, YUK = 2.75, KOR = 5.5, KG = 1.2, KAP = 0.7;   // KG: koridor yarı genişliği, KAP: kapı yarı genişliği   // salon yarı ölçüleri, koridor boyu
 const KAPI_Z = DZ + OZ;
@@ -680,6 +680,15 @@ function sonOdayaGec() {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false })); sp.scale.set(2.6, 0.41, 1); sp.position.set(x, y - 0.55, z); yo.grup.add(sp); }
       DG.sonMsj = DG.dilek ? 'Dileğin burada, tavanda yeni bir yıldız oldu. ✨' : 'Fenerin burada, tavanda yeni bir yıldız oldu. ✨'; DG.sonMsjBit = performance.now() + 7000; } catch (e) {} }, 9600); }, 650);
 }
+function buketeGec() {   // 18 Kasım → 1 Aralık (buket odası); buket bitince BK.bitti → sonOdayaGec
+  DG.adim = 9; dugmeKapa(); yazKapa(); kon.donuk = performance.now() + 1400; try { gecisKutu.classList.add('acik'); } catch (e) {}
+  setTimeout(() => {
+    DG.aktif = false; DG.yatak = false; DG.benAktif = false; DG.gecti = true; DG.grup.visible = false; DG.hemi.visible = false; DG.gun.visible = false; DG.ben.visible = false;
+    DG.bakEk = 0; DG.kamEk = 0; DG.sonMsj = null; yonKutu.classList.remove('acik');
+    try { BK.ac(); } catch (e) { console.error(e); sonOdayaGec(); return; }
+    try { gecisKutu.classList.remove('acik'); } catch (e) {} }, 650);
+}
+DG.sonOdayaGec = sonOdayaGec;
 DG.kapadokyadan = function () {   // normal oyunda Kapadokya kapısından buraya (DOGUM_ACIK=true iken)
   if (DG.aktif || DG.gelis) return; DG.gelis = true; try { gecisKutu.classList.add('acik'); } catch (e) {}
   setTimeout(() => { try { kp.aktif = false; if (kp.grup) kp.grup.visible = false; if (kp.hemi) kp.hemi.visible = false; if (kp.gun) kp.gun.visible = false; if (kp.atv) { kp.atv = false; motorSesiDur(); } atvBtn.classList.remove('acik'); (kp.kask || []).forEach(k => { k.g.visible = false; }); ikili.position.y = 0; } catch (e) {}
@@ -716,7 +725,7 @@ function sweatAs() {
   const s = sweatYap(); s.scale.setScalar(0.72); s.position.set(DX + OX - 0.08, 1.55, DZ + 1.6); s.rotation.y = -Math.PI / 2; DG.grup.add(s);
   kutu(DG.grup, 0.04, 0.04, 0.08, Ph(0xc9a24e, 80), DX + OX - 0.04, 1.85, DZ + 1.6);
   DG.adim = 7; yaz('İyi ki varsınız. ♥', 6000);
-  setTimeout(() => { DG.adim = 8; yaz('Bir kapı daha var… Henüz yazılmamış sayfalar seni bekliyor.', 30000); }, 6500);
+  setTimeout(() => { DG.adim = 8; yaz((window.BK && BK.acik) ? 'Bir kapı daha var… 1 Aralık seni bekliyor. ♥' : 'Bir kapı daha var… Henüz yazılmamış sayfalar seni bekliyor.', 30000); }, 6500);
 }
 
 // ---------- her kare ----------
@@ -846,7 +855,7 @@ DG.guncelle = function (dt, simdi) {
   else if (DG.adim === 1) { if (DG.kapiAci > 1.2) DG.adim = 2; }
   else if (DG.adim === 2) { if (dG < 1.9) adimDug = ['Mumları üfle', mumlariUfle]; }
   else if (DG.adim === 4) { if (dG < 2.2) adimDug = ['Hediyeni al', kramponHediyesi]; }
-  else if (DG.adim === 8) { const u = Math.hypot(kon.x - DG.cKapiYer.x, kon.z - DG.cKapiYer.z); if (u < 2.0) DG.cKapiAcil = true; if (u < 1.2 && DG.cKapiAci > 1.0) sonOdayaGec(); }
+  else if (DG.adim === 8) { const u = Math.hypot(kon.x - DG.cKapiYer.x, kon.z - DG.cKapiYer.z); if (u < 2.0) DG.cKapiAcil = true; if (u < 1.2 && DG.cKapiAci > 1.0) { if (window.BK && BK.acik && BK.ac) buketeGec(); else sonOdayaGec(); } }
   else if (DG.adim === 21) { const u = Math.hypot(kon.x - DG.yKapiYer.x, kon.z - DG.yKapiYer.z), gkGitti = !DG.kisiler[1].g.visible;
     if (gkGitti && u < 2.0 && !DG.yKapiAcil) { DG.yKapiAcil = true; }
     if (gkGitti && u < 1.3 && DG.yKapiAci > 1.0) yatakGir(); }

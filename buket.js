@@ -5,9 +5,9 @@
 // Sonra diğer 8 gül hızlanan zamanla yapılır; her gül bir anıdır. Siyah güller anı açılınca beyaza döner.
 // En sonda buket Paris desenli kâğıda sarılır, çantaya konur ve sana uzatılır.
 // Deneme: adresin sonuna ?oda=buket eklenince oyun doğrudan bu odadan başlar.
-// Normal oyunda şimdilik KAPALI (BUKET_ACIK=false). Eski sürüm: buket-v1-yedek.js
+// Normal oyunda AÇIK (BUKET_ACIK=true): doğum günü odasının son kapısından gelinir. Eski sürüm: buket-v1-yedek.js
 (function () {
-const BUKET_ACIK = false;
+const BUKET_ACIK = true;   // normal oyunda 18 Kasım → 1 Aralık → Henüz yazılmamış sayfalar
 const TEST = /[?&]oda=buket/.test(location.search);
 const RX = 26000, RZ = -3000;           // oda merkezi
 const OX = 2.0, OZ0 = -1.78, OZ1 = 1.6, OY = 2.65;   // oda sınırları (x: ±OX, z: OZ0..OZ1)
@@ -999,6 +999,16 @@ function ac() {
   ADIM[0].bas();
 }
 BK.ac = ac;
+BK.bitti = function () {   // normal oyun: buket bitti → son oda (Henüz yazılmamış sayfalar)
+  dugmeKapa(); ezgiDur(); kamBtn.classList.remove('acik');
+  const kapat = () => { BK.aktif = false; O.yakin = false; O.sinema = false;
+    O.g.visible = false; O.dolgu.visible = false; if (O.kopyaC) O.kopyaC.visible = false; if (O.ben) O.ben.visible = false;
+    O.irem.userData.kol.forEach(k => { [k.ust, k.on, k.dirsek, k.kol2, k.el].forEach(m => { m.visible = false; }); });
+    ['ipucu', 'yukariBtn'].forEach(id => { const e = bul(id); if (e) e.style.display = ''; });
+    kamera.near = 0.05; kamera.fov = innerWidth / innerHeight < 1 ? 78 : 66; kamera.updateProjectionMatrix(); };
+  if (window.DG && DG.sonOdayaGec) { DG.sonOdayaGec(); setTimeout(kapat, 620); }
+  else { kapat(); try { ikili.visible = true; yoAc(); } catch (e) {} }
+};
 BK.durum = () => ({ ai, at: +at.toFixed(2), n: ADIM.length, kam: BK.kamAd, kopya: O && O.kaynak ? O.kaynak.size : 0 });
 BK._O = () => O; BK._OB = (x, z) => OB(x, z); BK._BO = (x, z) => BO(x, z);
 BK.devam = function () { if (!ADIM[ai]) return; ai++; at = 0; if (ADIM[ai]) ADIM[ai].bas(); };
