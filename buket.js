@@ -812,7 +812,7 @@ function adimlar() {
   P(2.6, (p) => { O.kalk = p; O.donus = -1.5; O.bakSana = 0.3; cantaIremde(1.15 + 0.07 * p); cantaEller(); },
     () => { const U = O.irem.userData; U.yuzM.map = U.yuz[1]; U.yuzM.needsUpdate = true; });
   P(Infinity, () => { O.kalk = 1; if (iremYuru(ORTA())) BK.devam(); cantaIremde(1.22); cantaEller(); },
-    () => { const I = O.irem.position; O.iremPoz = V(I.x, 0, I.z); });
+    () => { const I = O.irem.position; O.iremPoz = V(I.x, 0, I.z); gelDedimBasla(); });
   P(Infinity, () => { iremDur(); sonDon(true, 1); cantaIremde(1.22); cantaEller();
     if (yakinMi(1.5)) BK.devam(); else if (!O.cagirdi) { O.cagirdi = true; yaz(YAZI.gel, 30000); } }, () => { O.cagirdi = false; });
   P(Infinity, () => { iremDur(); sonDon(true, 1); const I = iremYer(), d = V(kon.x - I.x, 0, kon.z - I.z), L = d.length() || 1; d.divideScalar(L);
@@ -1054,8 +1054,10 @@ function finalSoz() {
   if (!O.eriyorum) eriyorumBasla();
   const ps = son.querySelectorAll('p'); ps.forEach((p, i) => setTimeout(() => p.classList.add('gor'), 900 + i * 2600));
   const b = bul('bkSonBtn'); setTimeout(() => b.classList.add('gor'), 900 + ps.length * 2600 + 600);
-  b.addEventListener('click', () => { son.classList.remove('acik'); BK.sesHedef = 0.32; BK.devam(); });
+  b.addEventListener('click', () => { son.classList.remove('acik'); BK.sesHedef = 0.45; BK.devam(); });
 }
+function gelDedimBasla() { O.eriyorum = true; ezgiDur();   // İrem ortaya yürürken başlar, odadan çıkana kadar çalar
+  try { if (BK.ses) BK.ses.pause(); const s = new Audio('muzik/gel-dedim-geldin.mp3'); s.loop = true; s.volume = 0; s.currentTime = 0; const p = s.play(); if (p && p.catch) p.catch(() => {}); BK.ses = s; BK.sesHedef = 0.55; } catch (e) {} }
 function eriyorumBasla() { O.eriyorum = true; ezgiDur();
   try { if (BK.ses) BK.ses.pause(); const s = new Audio('muzik/eriyorum.mp3'); s.volume = 0; s.currentTime = 50; const p = s.play(); if (p && p.catch) p.catch(() => {}); BK.ses = s; BK.sesHedef = 0.5; } catch (e) {} }
 
