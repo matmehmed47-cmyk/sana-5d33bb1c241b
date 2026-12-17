@@ -456,6 +456,7 @@ const ENGELLER2 = [
 })();
 // ---------- İkinci oda: İrem'in çalışma masası (batı duvarı, kuzey köşe) ve Kapadokya çerçevesi ----------
 const MASA = { x: 8.3, z: -21.9, wx: 0, wz: 0, fy: 0 };
+const KABUK = { wx: 0, wz: 0, foto: null, tab: null, src: 'foto/kabuk-cerceve.jpg' };
 (function masaKur() {
   const g = new THREE.Group(); g.position.set(MASA.x, 0, MASA.z); g.rotation.y = Math.PI / 2; sahne.add(g);   // yerel +z odaya, yerel +x kuzeye (dünya −z) bakar
   const M = (renk, kar) => new THREE.MeshPhongMaterial({ color: renk, specular: 0x111111, shininess: kar || 8 });
@@ -543,6 +544,36 @@ const MASA = { x: 8.3, z: -21.9, wx: 0, wz: 0, fy: 0 };
     const bt = new THREE.CanvasTexture(bc); bt.magFilter = THREE.LinearFilter; bt.minFilter = THREE.LinearFilter;
     const bul = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: bt, color: 0x333333, transparent: true })); bul.position.copy(net.position); bul.position.z += 0.0012; cg.add(bul); kayit.bul = bul;
   }, undefined, () => {});
+  // İrem'in yaptığı deniz kabuğu çerçeve: yazıcının üstünde, odaya hafif dönük
+  { const KW = 0.27, KH = 0.37, PW = 0.15, PH = PW / (596 / 983), PY = 0.008;
+    const kg = new THREE.Group(); kg.scale.setScalar(1.3); kg.position.set(sx - 0.02, sy + 0.207 + KH * 1.3 / 2 * Math.cos(0.12), sz - 0.03); kg.rotation.set(-0.12, -0.5, 0); g.add(kg);
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(KW, KH, 0.016), M(0xf6f5f1, 30)); kg.add(tab);
+    const ay = new THREE.Mesh(new THREE.BoxGeometry(0.05, KH * 0.8, 0.012), M(0xf0efea, 20)); ay.position.set(0, -0.02, -0.06); ay.rotation.x = 0.55; kg.add(ay);
+    const foto = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ color: 0xdedede })); foto.position.set(0, PY, 0.0085); kg.add(foto);
+    new THREE.TextureLoader().load('foto/kabuk-ic.jpg', t => { t.anisotropy = 8; foto.material.map = t; foto.material.needsUpdate = true; }, undefined, () => {});
+    // kabuk dokusu: ışınsal kaburgalar
+    const rc = document.createElement('canvas'); rc.width = 128; rc.height = 16; const rx = rc.getContext('2d'); rx.fillStyle = '#fff'; rx.fillRect(0, 0, 128, 16);
+    for (let i = 0; i < 32; i++) { rx.fillStyle = 'rgba(120,90,60,0.28)'; rx.fillRect(i * 4, 0, 1.6, 16); }
+    const kab = new THREE.CanvasTexture(rc); kab.wrapS = THREE.RepeatWrapping;
+    const kM = {}; const km = (c) => kM[c] || (kM[c] = new THREE.MeshPhongMaterial({ color: c, map: kab, shininess: 40, specular: 0x333333 }));
+    const yarim = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    let tohum = 7; const rnd = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; };
+    const RENK = [0xf4eee2, 0xf1e7d6, 0xece0cb, 0xf6f0e6, 0xe9d8bf, 0xf3e9da, 0xe8cdb0, 0xdca26c, 0xd8b3a2];
+    const deniz = (x, y, r, renk, z) => { const m = new THREE.Mesh(yarim, km(renk)); m.scale.set(r, r * 0.42, r * 0.92); m.rotation.set(Math.PI / 2, 0, rnd() * Math.PI * 2); m.position.set(x, y, 0.008 + (z || 0)); kg.add(m); return m; };
+    const ix = PW / 2 + 0.004, iy0 = PY - PH / 2 - 0.004, iy1 = PY + PH / 2 + 0.004;
+    for (let i = 0; i < 2; i++) for (let y = -KH / 2 + 0.02; y <= KH / 2 - 0.02; y += 0.026) {   // yan kenarlar (iki sıra)
+      [-1, 1].forEach(sg => { const x = sg * (ix + 0.016 + i * 0.03 + (rnd() - 0.5) * 0.008); deniz(x, y + (rnd() - 0.5) * 0.01 + i * 0.013, 0.016 + rnd() * 0.006, RENK[Math.floor(rnd() * RENK.length)], i * 0.004); }); }
+    for (let i = 0; i < 2; i++) for (let x = -ix + 0.005; x <= ix; x += 0.026) {   // üst ve alt kenar
+      [[iy1 + 0.014 + i * 0.022, 1], [iy0 - 0.014 - i * 0.022, -1]].forEach(q => deniz(x + i * 0.012 + (rnd() - 0.5) * 0.008, q[0] + (rnd() - 0.5) * 0.006, 0.015 + rnd() * 0.006, RENK[Math.floor(rnd() * RENK.length)], i * 0.004)); }
+    deniz(ix - 0.01, iy0 + 0.02, 0.058, 0xf07a4e, 0.008).scale.set(0.058, 0.03, 0.062);   // sağ alttaki büyük turuncu tarak kabuğu
+    const sc = document.createElement('canvas'); sc.width = 32; sc.height = 64; const sx2 = sc.getContext('2d'); sx2.fillStyle = '#efe3cf'; sx2.fillRect(0, 0, 32, 64);
+    for (let i = 0; i < 10; i++) { sx2.fillStyle = i % 2 ? 'rgba(130,85,45,.65)' : 'rgba(205,170,120,.5)'; sx2.fillRect(0, i * 6.4, 32, 3); }
+    const sm = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(sc), shininess: 30 }), sg = new THREE.ConeGeometry(0.016, 0.07, 9);
+    const salyangoz = (x, y, a, b) => { const m = new THREE.Mesh(sg, sm); m.scale.setScalar(b || 1); m.position.set(x, y, 0.022); m.rotation.set(0, 0, a); kg.add(m); };
+    salyangoz(0.08, KH / 2 - 0.005, -0.5); salyangoz(0.115, KH / 2 - 0.03, -1.0, 1.1); salyangoz(0.13, KH / 2 - 0.07, -1.4);   // sağ üst köşe
+    salyangoz(-0.13, -KH / 2 + 0.08, 0.9, 0.9); salyangoz(-0.12, -KH / 2 + 0.045, 1.2); salyangoz(-0.15, -KH / 2 + 0.02, 1.6, 1.2);   // sol alt köşe
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 8), new THREE.MeshPhongMaterial({ color: 0xb3a69c, map: kab, shininess: 10 })); top.scale.set(1.1, 0.9, 0.6); top.position.set(-0.115, KH / 2 - 0.085, 0.016); kg.add(top);   // sol üstteki pürüzlü kabuk
+    KABUK.foto = foto; KABUK.tab = tab; g.updateMatrixWorld(true); const wp = new THREE.Vector3(); kg.getWorldPosition(wp); KABUK.wx = wp.x; KABUK.wz = wp.z; }
   // çarpışma: masa, sehpa, sandalye
   const dn = (lx, lz, r) => { ENGELLER2.push({ x: MASA.x + lz, z: MASA.z - lx, r }); };
   [-0.45, 0, 0.45].forEach(l => dn(l, 0.15, 0.4)); dn(0.98, 0.05, 0.38); dn(-0.22, 0.74, 0.32);
@@ -725,7 +756,7 @@ const SEHPA = { x: 17.0, z: -14.3 };
   ENGELLER2.push({ x: SEHPA.x, z: SEHPA.z, r: 0.34 });
 })();
 const fotoBtn = document.getElementById('fotoBtn'), fotoBak = document.getElementById('fotoBak');
-const FOTO_NOKTA = [{ x: () => MASA.wx, z: () => MASA.wz, src: ['foto/kapadokya.jpg'] }];
+const FOTO_NOKTA = [{ x: () => MASA.wx, z: () => MASA.wz, src: ['foto/kapadokya.jpg'] }, { x: () => KABUK.wx, z: () => KABUK.wz, src: [KABUK.src] }];
 let fotoYakin = -1;
 function masaGuncelle() {
   let en = -1, ed = 2.6;
@@ -741,6 +772,20 @@ fotoBtn.addEventListener('click', () => {
 });
 let fotoAcildi = 0;
 fotoBak.addEventListener('click', () => { if (performance.now() - fotoAcildi < 600) return; fotoBak.classList.remove('acik'); });   // dokunuşun ardından gelen sahte tık hemen kapatmasın
+// yazıcının üstündeki kabuk çerçeveye dokununca net fotoğraf (oyunda, doğum günü ve buket odasında)
+let kabukDokun0 = null;
+canvas.addEventListener('pointerdown', e => { kabukDokun0 = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerup', e => {
+  const d0 = kabukDokun0; kabukDokun0 = null;
+  if (!d0 || !KABUK.foto || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 12 || performance.now() - d0.t > 500 || fotoBak.classList.contains('acik')) return;
+  const hedef = [KABUK.foto, KABUK.tab];
+  try { const O = window.BK && BK.aktif && BK._O && BK._O(); if (O && O.kopya) hedef.forEach(m => { const k = O.kopya.get(m); if (k) hedef.push(k); }); } catch (er) {}
+  const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1), kamera);
+  const hits = rc.intersectObjects(hedef.filter(m => { let o = m; while (o) { if (!o.visible) return false; o = o.parent; } return true; }));
+  if (!hits.length || hits[0].distance > 3.2) return;
+  const kutu = fotoBak.querySelector('.fg'); kutu.innerHTML = ''; const im = new Image(); im.src = KABUK.src; im.alt = ''; kutu.appendChild(im);
+  fotoBak.classList.add('acik'); fotoAcildi = performance.now(); fotoBtn.classList.remove('acik');
+});
 // dolabın kapısındaki fotoğraflara dokununca büyüt
 let dolapDokun0 = null;
 canvas.addEventListener('pointerdown', e => { dolapDokun0 = { x: e.clientX, y: e.clientY, t: performance.now() }; });
