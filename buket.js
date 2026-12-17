@@ -821,13 +821,13 @@ function adimlar() {
     const Bp = I.clone().add(iremOnu().multiplyScalar(0.28)).add(d.multiplyScalar(0.17 * e)); Bp.y = 1.22 - 0.03 * e; buketTasiYer(Bp); O.canta.rotation.y = O.irem.rotation.y - Math.PI; cantaEller();
     if ((O.uzE || 0) >= 1 && !O.uzatildi) { O.uzatildi = true; yaz(YAZI.uzat, 0); dugme('Buketi al ♥', () => { alt.classList.remove('acik'); BK.devam(); }); } },
     () => { O.son = true; O.sonV = null; O.uzE = 0; O.uzatildi = false; alt.classList.remove('acik'); });
-  P(2.2, (p) => { iremDur(); sonDon(true, 1); const e = yumusak(p), P0 = O.koyBas.clone().lerp(alNokta(), e); buketTasiYer(P0); O.canta.rotation.y = ikiliYon;
-    if (p < 0.45) cantaEller(); else ayaktaKollar(); O.benTut = p > 0.45; kon.donuk = performance.now() + 250; },
+  P(0.9, (p) => { iremDur(); sonDon(true, 1); const e = yumusak(p), P0 = O.koyBas.clone().lerp(alNokta(), e); buketTasiYer(P0); O.canta.rotation.y = ikiliYon;
+    if (p < 0.45) cantaEller(); else ayaktaKollar(); O.benTut = p > 0.45; kon.donuk = 0; O.son = false; O.otoHiz = null; },
     () => { O.koyBas = O.buket.position.clone(); parilti(O.buket.position, 90, 0xffc4dd); });
   // 16) buket sende: masaya götür, bırak; sonra İrem'e dön, sarılın
   P(Infinity, () => { iremDur(); sonDon(true, 1); ayaktaKollar(); buketTasiYer(alNokta()); O.canta.rotation.y = ikiliYon; O.benTut = true;
     const B = BIRAK(), dd = Math.hypot(kon.x - B.x, kon.z - B.z);
-    if (dd < 1.1) { if (!O.birakDug) { O.birakDug = true; dugme('Buketi masaya bırak 🌹', () => BK.devam()); } } else if (O.birakDug) { O.birakDug = false; dugmeKapa(); } },
+    if (dd < 1.6) { if (!O.birakDug) { O.birakDug = true; dugme('Buketi masaya bırak 🌹', () => BK.devam()); } } else if (O.birakDug) { O.birakDug = false; dugmeKapa(); } },
     () => { O.son = false; O.sinema = false; O.yakin = false; O.otoHiz = null; kon.donuk = 0; O.kamV = null; O.birakDug = false; yaz(YAZI.birak, 9000); });
   P(Infinity, () => { iremDur(); sonDon(true, 1); ayaktaKollar(); if (otoYuru(W(0.42, 0, -0.56), 0.8) || at > 3) BK.devam(); buketTasiYer(alNokta()); O.canta.rotation.y = ikiliYon; },
     () => { alt.classList.remove('acik'); });
